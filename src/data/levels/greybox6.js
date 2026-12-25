@@ -1,0 +1,270 @@
+/**
+ * 6 关灰盒数据表（第 1 / 4 / 6 / 8 / 10 / 15 关）
+ * 严格遵循《像素塔防总纲 v2》：
+ * - 10x16 竖屏单路线，TILE = 60（逻辑 600x960，渲染整数倍像素对齐）
+ * - flat106 跨关血量倍率：1.00 / 1.19 / 1.34 / 1.50 / 1.69 / 2.26
+ * - 第 6 关起始金 374、第 10 关 345、第 15 关 520
+ * - 地形修正 v1 仅保留春溪段（字符 'C'，地面敌人减速 20%）
+ */
+export const LEVEL_DATA_VERSION = "2.0.0";
+export const COLS = 10;
+export const ROWS = 16;
+export const TILE = 60;
+export const CREEK_SPEED_MOD = 0.8; // 春溪段减速 20%
+
+/**
+ * 由关键拐点生成逐格 4 方向连通路径与 10x16 网格字符串
+ */
+function buildLevelGeometry(waypoints, { creekTiles = [], blockedTiles = [] } = {}) {
+  const pathTiles = [];
+  for (let i = 0; i < waypoints.length; i++) {
+    const [tc, tr] = waypoints[i];
+    if (i === 0) {
+      pathTiles.push([tc, tr]);
+      continue;
+    }
+    let [c, r] = pathTiles[pathTiles.length - 1];
+    while (c !== tc || r !== tr) {
+      if (c !== tc) c += Math.sign(tc - c);
+      else if (r !== tr) r += Math.sign(tr - r);
+      pathTiles.push([c, r]);
+    }
+  }
+
+  const gridArr = Array.from({ length: ROWS }, () => Array(COLS).fill("."));
+  const creekSet = new Set(creekTiles.map(([c, r]) => `${c},${r}`));
+
+  for (let i = 0; i < pathTiles.length; i++) {
+    const [c, r] = pathTiles[i];
+    if (i === 0) gridArr[r][c] = "S";
+    else if (i === pathTiles.length - 1) gridArr[r][c] = "E";
+    else gridArr[r][c] = creekSet.has(`${c},${r}`) ? "C" : "P";
+  }
+
+  for (const [c, r] of blockedTiles) {
+    if (gridArr[r] && gridArr[r][c] === ".") {
+      gridArr[r][c] = "X";
+    }
+  }
+
+  return {
+    pathTiles,
+    grid: gridArr.map((row) => row.join("")),
+  };
+}
+
+// 春季与夏季主题配色（用于像素化棋盘底色）
+export const SEASON_THEMES = {
+  spring: {
+    id: "spring",
+    name: "春 · 嫩芽草原",
+    grassA: "#6EB34B",
+    grassB: "#63A644",
+    grassGrid: "#4D8A3F",
+    roadEdge: "#AD814F",
+    roadFill: "#D4AA72",
+    creekFill: "#4FA8D9",
+    creekHighlight: "#D7FAFF",
+    blockedColor: "#E07EA1",
+    blockedAccent: "#FFC2D9",
+  },
+  summer: {
+    id: "summer",
+    name: "夏 · 沙滩椰林",
+    grassA: "#E2C374",
+    grassB: "#D6B564",
+    grassGrid: "#B89348",
+    roadEdge: "#9E703B",
+    roadFill: "#C79658",
+    creekFill: "#3B97C9",
+    creekHighlight: "#D7FAFF",
+    blockedColor: "#5C687A",
+    blockedAccent: "#9BA7B8",
+  },
+};
+
+const L1_GEO = buildLevelGeometry(
+  [[2, 1], [2, 5], [7, 5], [7, 10], [4, 10], [4, 14]],
+  { blockedTiles: [[0, 1], [9, 2], [0, 13], [9, 13]] }
+);
+
+const L4_GEO = buildLevelGeometry(
+  [[1, 1], [1, 4], [8, 4], [8, 8], [2, 8], [2, 12], [5, 12], [5, 14]],
+  {
+    creekTiles: [[4, 8], [5, 8], [6, 8]], // 春溪段减速 20%
+    blockedTiles: [[4, 1], [8, 1], [0, 10], [9, 12]],
+  }
+);
+
+const L6_GEO = buildLevelGeometry(
+  [[1, 1], [8, 1], [8, 5], [1, 5], [1, 9], [8, 9], [8, 13], [4, 13], [4, 14]],
+  {
+    // 花丛迷阵：若干不可建花丛占位格
+    blockedTiles: [[4, 3], [5, 3], [4, 7], [5, 7], [2, 11], [6, 11]],
+  }
+);
+
+const L8_GEO = buildLevelGeometry(
+  [[4, 1], [8, 1], [8, 6], [1, 6], [1, 11], [8, 11], [8, 14], [4, 14]],
+  {
+    creekTiles: [[3, 6], [4, 6], [5, 6], [6, 6]], // 春溪段减速 20%
+    blockedTiles: [[4, 3], [5, 3], [4, 8], [5, 8]], // 中央大樱花树占位
+  }
+);
+
+const L10_GEO = buildLevelGeometry(
+  [[1, 1], [8, 1], [8, 6], [2, 6], [2, 10], [8, 10], [8, 13], [4, 13], [4, 14]],
+  {
+    blockedTiles: [[0, 6], [9, 6], [5, 3], [5, 8], [0, 14], [9, 14]],
+  }
+);
+
+const L15_GEO = buildLevelGeometry(
+  [[2, 1], [2, 6], [7, 6], [7, 2], [9, 2], [9, 11], [1, 11], [1, 14], [5, 14]],
+  {
+    blockedTiles: [[4, 2], [5, 2], [4, 8], [5, 8], [8, 14]],
+  }
+);
+
+export const LEVELS_GREYBOX6 = [
+  {
+    id: 1,
+    version: LEVEL_DATA_VERSION,
+    season: "spring",
+    name: "第1关 · 嫩芽小路",
+    subtitle: "教学：建造箭塔守卫萝卜",
+    hpScale: 1.0,
+    startCoins: 240,
+    maxLives: 20,
+    allowedTowers: ["arrow"],
+    ...L1_GEO,
+    waves: [
+      { groups: [{ type: "slime", count: 5, interval: 1.25 }], bonus: 25 },
+      { groups: [{ type: "slime", count: 7, interval: 1.1 }], bonus: 30 },
+      { groups: [{ type: "slime", count: 9, interval: 0.98 }], bonus: 35 },
+      { groups: [{ type: "slime", count: 11, interval: 0.88 }], bonus: 40 },
+      { groups: [{ type: "slime", count: 13, interval: 0.78 }], bonus: 55 },
+    ],
+  },
+  {
+    id: 4,
+    version: LEVEL_DATA_VERSION,
+    season: "spring",
+    name: "第4关 · 蜂箱草甸",
+    subtitle: "炮塔溅射破甲 · 春溪减速 20%",
+    hpScale: 1.19,
+    startCoins: 300,
+    maxLives: 20,
+    allowedTowers: ["arrow", "cannon"],
+    ...L4_GEO,
+    waves: [
+      { groups: [{ type: "slime", count: 7, interval: 1.05 }], bonus: 28 },
+      { groups: [{ type: "rabbit", count: 7, interval: 0.82 }], bonus: 30 },
+      { groups: [{ type: "slime", count: 6, interval: 0.9 }, { type: "beetle", count: 2, interval: 1.4, delay: 1.5 }], bonus: 36 },
+      { groups: [{ type: "rabbit", count: 8, interval: 0.72 }, { type: "slime", count: 5, interval: 0.9, delay: 1.0 }], bonus: 40 },
+      { groups: [{ type: "beetle", count: 5, interval: 1.25 }, { type: "slime", count: 6, interval: 0.85, delay: 1.2 }], bonus: 44 },
+      { groups: [{ type: "rabbit", count: 10, interval: 0.68 }, { type: "beetle", count: 4, interval: 1.2, delay: 1.2 }], bonus: 48 },
+      { groups: [{ type: "beetle", count: 6, interval: 1.1 }, { type: "slime", count: 8, interval: 0.75, delay: 1.0 }], bonus: 52 },
+      { groups: [{ type: "beetle", count: 7, interval: 1.05 }, { type: "rabbit", count: 9, interval: 0.65, delay: 1.0 }], bonus: 65 },
+    ],
+  },
+  {
+    id: 6,
+    version: LEVEL_DATA_VERSION,
+    season: "spring",
+    name: "第6关 · 花丛迷阵",
+    subtitle: "解锁冰塔减速 · 花丛不可建",
+    hpScale: 1.34,
+    startCoins: 374, // 总纲 v2 锁定起始金
+    maxLives: 20,
+    allowedTowers: ["arrow", "cannon", "ice"],
+    ...L6_GEO,
+    waves: [
+      { groups: [{ type: "slime", count: 8, interval: 0.95 }], bonus: 30 },
+      { groups: [{ type: "rabbit", count: 9, interval: 0.72 }], bonus: 34 },
+      { groups: [{ type: "beetle", count: 4, interval: 1.25 }, { type: "slime", count: 6, interval: 0.85, delay: 1.2 }], bonus: 38 },
+      { groups: [{ type: "rabbit", count: 11, interval: 0.65 }, { type: "slime", count: 6, interval: 0.8, delay: 1.0 }], bonus: 42 },
+      { groups: [{ type: "beetle", count: 6, interval: 1.15 }, { type: "rabbit", count: 8, interval: 0.68, delay: 1.0 }], bonus: 46 },
+      { groups: [{ type: "slime", count: 10, interval: 0.72 }, { type: "beetle", count: 6, interval: 1.05, delay: 1.2 }], bonus: 50 },
+      { groups: [{ type: "rabbit", count: 14, interval: 0.58 }, { type: "beetle", count: 5, interval: 1.1, delay: 1.0 }], bonus: 55 },
+      { groups: [{ type: "beetle", count: 8, interval: 1.0 }, { type: "rabbit", count: 10, interval: 0.6, delay: 1.0 }], bonus: 60 },
+      { groups: [{ type: "beetle", count: 9, interval: 0.95 }, { type: "rabbit", count: 12, interval: 0.55, delay: 1.0 }], bonus: 75 },
+    ],
+  },
+  {
+    id: 8,
+    version: LEVEL_DATA_VERSION,
+    season: "spring",
+    name: "第8关 · 大史莱姆来啦",
+    subtitle: "春末精英登场（漏扣 3 血）",
+    hpScale: 1.5,
+    startCoins: 390,
+    maxLives: 20,
+    allowedTowers: ["arrow", "cannon", "ice"],
+    ...L8_GEO,
+    waves: [
+      { groups: [{ type: "slime", count: 9, interval: 0.9 }], bonus: 32 },
+      { groups: [{ type: "rabbit", count: 10, interval: 0.7 }], bonus: 35 },
+      { groups: [{ type: "beetle", count: 5, interval: 1.2 }, { type: "slime", count: 6, interval: 0.8, delay: 1.0 }], bonus: 40 },
+      { groups: [{ type: "rabbit", count: 12, interval: 0.62 }, { type: "beetle", count: 4, interval: 1.15, delay: 1.0 }], bonus: 44 },
+      { groups: [{ type: "elite_slime", count: 1, interval: 2.0 }, { type: "slime", count: 8, interval: 0.75, delay: 1.5 }], bonus: 55 },
+      { groups: [{ type: "beetle", count: 7, interval: 1.05 }, { type: "rabbit", count: 10, interval: 0.6, delay: 1.0 }], bonus: 52 },
+      { groups: [{ type: "slime", count: 12, interval: 0.65 }, { type: "beetle", count: 6, interval: 1.0, delay: 1.0 }], bonus: 56 },
+      { groups: [{ type: "elite_slime", count: 1, interval: 2.0 }, { type: "rabbit", count: 12, interval: 0.58, delay: 1.2 }], bonus: 64 },
+      { groups: [{ type: "beetle", count: 9, interval: 0.95 }, { type: "slime", count: 10, interval: 0.65, delay: 1.0 }], bonus: 68 },
+      { groups: [{ type: "elite_slime", count: 2, interval: 2.8 }, { type: "beetle", count: 6, interval: 1.0, delay: 1.5 }], bonus: 85 },
+    ],
+  },
+  {
+    id: 10,
+    version: LEVEL_DATA_VERSION,
+    season: "summer",
+    name: "第10关 · 椰林环道",
+    subtitle: "解锁电塔连锁 · 迎战夏季潮",
+    hpScale: 1.69,
+    startCoins: 345, // 总纲 v2 锁定起始金
+    maxLives: 20,
+    allowedTowers: ["arrow", "cannon", "ice", "tesla"],
+    ...L10_GEO,
+    waves: [
+      { groups: [{ type: "slime", count: 9, interval: 0.88 }], bonus: 36 },
+      { groups: [{ type: "rabbit", count: 11, interval: 0.66 }], bonus: 40 },
+      { groups: [{ type: "beetle", count: 5, interval: 1.15 }, { type: "slime", count: 7, interval: 0.78, delay: 1.0 }], bonus: 44 },
+      { groups: [{ type: "rabbit", count: 13, interval: 0.58 }, { type: "beetle", count: 4, interval: 1.1, delay: 1.0 }], bonus: 48 },
+      { groups: [{ type: "seagull", count: 6, interval: 0.85 }, { type: "slime", count: 6, interval: 0.8, delay: 1.2 }], bonus: 52 },
+      { groups: [{ type: "beetle", count: 8, interval: 0.98 }, { type: "rabbit", count: 9, interval: 0.6, delay: 1.0 }], bonus: 56 },
+      { groups: [{ type: "seagull", count: 9, interval: 0.75 }, { type: "beetle", count: 5, interval: 1.05, delay: 1.2 }], bonus: 62 },
+      { groups: [{ type: "elite_slime", count: 1, interval: 2.0 }, { type: "rabbit", count: 12, interval: 0.55, delay: 1.2 }], bonus: 68 },
+      { groups: [{ type: "elite_slime", count: 2, interval: 2.6 }, { type: "seagull", count: 8, interval: 0.72, delay: 1.4 }], bonus: 85 },
+    ],
+  },
+  {
+    id: 15,
+    version: LEVEL_DATA_VERSION,
+    season: "summer",
+    name: "第15关 · 灯塔守望",
+    subtitle: "飞行海鸥潮 + 首领大章鱼（漏扣 10）",
+    hpScale: 2.26,
+    startCoins: 520, // 总纲 v2 锁定起始金
+    maxLives: 20,
+    allowedTowers: ["arrow", "cannon", "ice", "tesla"],
+    ...L15_GEO,
+    waves: [
+      { groups: [{ type: "slime", count: 10, interval: 0.85 }], bonus: 42 },
+      { groups: [{ type: "seagull", count: 7, interval: 0.82 }], bonus: 46 },
+      { groups: [{ type: "rabbit", count: 12, interval: 0.62 }, { type: "beetle", count: 4, interval: 1.1, delay: 1.0 }], bonus: 50 },
+      { groups: [{ type: "seagull", count: 10, interval: 0.72 }, { type: "slime", count: 8, interval: 0.75, delay: 1.2 }], bonus: 54 },
+      { groups: [{ type: "beetle", count: 8, interval: 0.95 }, { type: "seagull", count: 7, interval: 0.75, delay: 1.2 }], bonus: 58 },
+      { groups: [{ type: "rabbit", count: 14, interval: 0.54 }, { type: "seagull", count: 8, interval: 0.7, delay: 1.0 }], bonus: 62 },
+      { groups: [{ type: "elite_slime", count: 1, interval: 2.0 }, { type: "beetle", count: 6, interval: 0.95, delay: 1.4 }], bonus: 68 },
+      { groups: [{ type: "seagull", count: 14, interval: 0.62 }, { type: "rabbit", count: 10, interval: 0.58, delay: 1.2 }], bonus: 72 },
+      { groups: [{ type: "beetle", count: 10, interval: 0.88 }, { type: "seagull", count: 10, interval: 0.65, delay: 1.2 }], bonus: 76 },
+      { groups: [{ type: "elite_slime", count: 2, interval: 2.5 }, { type: "seagull", count: 12, interval: 0.62, delay: 1.4 }], bonus: 84 },
+      { groups: [{ type: "boss_octopus", count: 1, interval: 2.0 }, { type: "seagull", count: 10, interval: 0.7, delay: 2.0 }], bonus: 120 },
+    ],
+  },
+];
+
+export function getLevelById(id) {
+  return LEVELS_GREYBOX6.find((l) => l.id === Number(id)) || LEVELS_GREYBOX6[0];
+}

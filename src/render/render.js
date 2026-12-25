@@ -1,0 +1,341 @@
+/**
+ * 10x16 竖屏像素风棋盘渲染器（imageSmoothingEnabled = false 最近邻整数倍清晰渲染）
+ * 优先使用 Pixgen 自绘精灵图，其余实体采用统一 32 色板像素方块风绘制，按 Y 轴排序。
+ */
+import { TOWERS } from "../data/towers.js";
+import { ENEMIES } from "../data/enemies.js";
+import { SEASON_THEMES, TILE, COLS, ROWS } from "../data/levels/greybox6.js";
+
+const SPRITE_FILES = {
+  arrow: "assets/sprites/tower_arrow_lv1.png",
+  cannon: "assets/sprites/tower_cannon_lv1.png",
+  ice: "assets/sprites/tower_ice_lv1.png",
+  tesla: "assets/sprites/tower_tesla_lv1.png",
+  slime: "assets/sprites/enemy_slime.png",
+};
+
+export function loadPixelSprites() {
+  const map = {};
+  if (typeof Image === "undefined") return map;
+  for (const [key, src] of Object.entries(SPRITE_FILES)) {
+    const img = new Image();
+    img.src = src;
+    map[key] = img;
+  }
+  return map;
+}
+
+function drawPixelRect(ctx, x, y, w, h, fill, outline = null) {
+  const rx = Math.round(x);
+  const ry = Math.round(y);
+  const rw = Math.round(w);
+  const rh = Math.round(h);
+  if (outline) {
+    ctx.fillStyle = outline;
+    ctx.fillRect(rx - 2, ry - 2, rw + 4, rh + 4);
+  }
+  ctx.fillStyle = fill;
+  ctx.fillRect(rx, ry, rw, rh);
+}
+
+/**
+ * 绘制像素化道路（加宽版：外沿 0.90*TILE，路面主体 0.78*TILE）
+ */
+function drawPath(ctx, state, theme) {
+  const { pathCache } = state;
+  const pts = pathCache.pts;
+  const outerW = Math.round(TILE * 0.9);
+  const innerW = Math.round(TILE * 0.78);
+  const halfOuter = Math.round(outerW / 2);
+  const halfInner = Math.round(innerW / 2);
+
+  // 先铺整条路的深色外沿与主体，避免拐角接缝
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    ctx.fillStyle = "#1A1624";
+    ctx.fillRect(Math.round(p.x - halfOuter - 2), Math.round(p.y - halfOuter - 2), outerW + 4, outerW + 4);
+  }
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    ctx.fillStyle = theme.roadEdge;
+    ctx.fillRect(Math.round(p.x - halfOuter), Math.round(p.y - halfOuter), outerW, outerW);
+  }
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    if (p.isCreek) {
+      // 春溪减速段：像素流水纹理
+      ctx.fillStyle = theme.creekFill;
+      ctx.fillRect(Math.round(p.x - halfInner), Math.round(p.y - halfInner), innerW, innerW);
+      const waveOff = Math.floor(state.time * 8) % 12;
+      ctx.fillStyle = theme.creekHighlight;
+      ctx.fillRect(Math.round(p.x - 16 + waveOff), Math.round(p.y - 10), 10, 3);
+      ctx.fillRect(Math.round(p.x - 4 - waveOff / 2), Math.round(p.y + 8), 12, 3);
+    } else {
+      ctx.fillStyle = theme.roadFill;
+      ctx.fillRect(Math.round(p.x - halfInner), Math.round(p.y - halfInner), innerW, innerW);
+      // 固定像素碎石点纹（确定性坐标，不闪烁）
+      const seed = (p.c * 17 + p.r * 31) % 7;
+      ctx.fillStyle = theme.roadEdge;
+      ctx.fillRect(Math.round(p.x - 14 + seed * 3), Math.round(p.y - 8 + (seed % 3) * 6), 4, 4);
+      ctx.fillRect(Math.round(p.x + 10 - seed * 2), Math.round(p.y + 10 - (seed % 2) * 5), 3, 3);
+    }
+  }
+
+  // 起点刷怪传送石门（像素风）
+  const start = pts[0];
+  drawPixelRect(ctx, start.x - 20, start.y - 20, 40, 40, "#3A142D", "#1A1624");
+  drawPixelRect(ctx, start.x - 14, start.y - 14, 28, 28, "#74204D");
+  drawPixelRect(ctx, start.x - 6, start.y - 6, 12, 12, "#FFF05A");
+
+  // 终点守卫大萝卜（像素风）
+  const end = pts[pts.length - 1];
+  // 绿叶冠
+  drawPixelRect(ctx, end.x - 10, end.y - 24, 20, 10, "#6EB34B", "#1A1624");
+  drawPixelRect(ctx, end.x - 4, end.y - 28, 8, 6, "#98D463");
+  // 萝卜主体
+  drawPixelRect(ctx, end.x - 14, end.y - 12, 28, 28, "#F28C38", "#1A1624");
+  drawPixelRect(ctx, end.x - 10, end.y - 8, 8, 12, "#FFE074");
+  // 像素眼睛
+  ctx.fillStyle = "#1A1624";
+  ctx.fillRect(Math.round(end.x - 7), Math.round(end.y - 2), 4, 4);
+  ctx.fillRect(Math.round(end.x + 3), Math.round(end.y - 2), 4, 4);
+}
+
+/**
+ * 绘制不可建占位装饰格（春季花丛 / 夏季礁石）
+ */
+function drawBlockedTile(ctx, c, r, theme) {
+  const cx = c * TILE + TILE / 2;
+  const cy = r * TILE + TILE / 2;
+  if (theme.id === "spring") {
+    // 像素花丛
+    drawPixelRect(ctx, cx - 18, cy - 12, 36, 26, "#4D8A3F", "#1A1624");
+    drawPixelRect(ctx, cx - 14, cy - 16, 28, 22, "#6EB34B");
+    drawPixelRect(ctx, cx - 10, cy - 12, 8, 8, theme.blockedColor, "#1A1624");
+    drawPixelRect(ctx, cx + 4, cy - 8, 8, 8, theme.blockedAccent, "#1A1624");
+    drawPixelRect(ctx, cx - 4, cy + 2, 8, 8, "#FFF05A", "#1A1624");
+  } else {
+    // 夏季海岸礁石
+    drawPixelRect(ctx, cx - 18, cy - 10, 36, 24, theme.blockedColor, "#1A1624");
+    drawPixelRect(ctx, cx - 12, cy - 16, 24, 14, theme.blockedAccent, "#1A1624");
+  }
+}
+
+function drawTower(ctx, tower, sprites, isSelected) {
+  const spec = TOWERS[tower.type];
+  const lv = spec.levels[tower.level];
+  const img = sprites[tower.type];
+
+  if (isSelected) {
+    // 像素化射程圈（虚线方块感）
+    ctx.save();
+    ctx.strokeStyle = "#FFE074";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.arc(tower.x, tower.y, lv.range, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // 选中格子高亮框
+    drawPixelRect(ctx, tower.c * TILE + 3, tower.r * TILE + 3, TILE - 6, TILE - 6, "rgba(255, 224, 116, 0.2)");
+    ctx.strokeStyle = "#FFE074";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(tower.c * TILE + 3, tower.r * TILE + 3, TILE - 6, TILE - 6);
+  }
+
+  // 底部接触像素影
+  ctx.fillStyle = "rgba(26, 22, 36, 0.35)";
+  ctx.fillRect(Math.round(tower.x - 20), Math.round(tower.y + 14), 40, 8);
+
+  const kickY = Math.round(tower.recoil * 3);
+  if (img && img.complete && img.naturalWidth > 0) {
+    // 32x48 源图按 1.6x~1.8x 整数近邻绘制（锚点贴合格子底部）
+    const drawW = 54;
+    const drawH = 81;
+    ctx.drawImage(
+      img,
+      Math.round(tower.x - drawW / 2),
+      Math.round(tower.y + 22 - drawH + kickY),
+      drawW,
+      drawH
+    );
+  } else {
+    drawPixelRect(ctx, tower.x - 18, tower.y - 22 + kickY, 36, 42, spec.color, "#1A1624");
+    drawPixelRect(ctx, tower.x - 10, tower.y - 14 + kickY, 20, 12, spec.accent, "#1A1624");
+  }
+
+  // 等级像素黄铜星标（Lv1=1颗，Lv2=2颗，Lv3=3颗）
+  const starCount = tower.level + 1;
+  const totalW = starCount * 10 - 2;
+  const startX = Math.round(tower.x - totalW / 2);
+  for (let s = 0; s < starCount; s++) {
+    drawPixelRect(ctx, startX + s * 10, tower.y + 16, 6, 6, "#FFE074", "#1A1624");
+  }
+}
+
+function drawEnemy(ctx, enemy, sprites, time) {
+  const spec = ENEMIES[enemy.type];
+  const bob = Math.round(Math.sin(time * 9 + enemy.id) * 2);
+  const floatY = enemy.flying ? -14 + bob : bob;
+
+  // 地面接触影（飞行怪影子更靠下）
+  ctx.fillStyle = "rgba(26, 22, 36, 0.38)";
+  ctx.fillRect(
+    Math.round(enemy.x - enemy.radius),
+    Math.round(enemy.y + (enemy.flying ? 12 : 8)),
+    enemy.radius * 2,
+    6
+  );
+
+  const img = enemy.type === "slime" ? sprites.slime : null;
+  if (img && img.complete && img.naturalWidth > 0 && enemy.hitFlash <= 0) {
+    const size = 44;
+    ctx.drawImage(img, Math.round(enemy.x - size / 2), Math.round(enemy.y - size / 2 - 4 + floatY), size, size);
+  } else {
+    const fill = enemy.hitFlash > 0 ? "#FFFFFF" : spec.color;
+    const r = enemy.radius;
+    drawPixelRect(ctx, enemy.x - r, enemy.y - r + floatY, r * 2, r * 2, fill, "#1A1624");
+    // 敌方专属尖角/翅膀/甲片特征
+    if (enemy.flying) {
+      drawPixelRect(ctx, enemy.x - r - 8, enemy.y - 4 + floatY, 8, 8, spec.accent, "#1A1624");
+      drawPixelRect(ctx, enemy.x + r, enemy.y - 4 + floatY, 8, 8, spec.accent, "#1A1624");
+    } else {
+      drawPixelRect(ctx, enemy.x - 4, enemy.y - r - 6 + floatY, 8, 6, spec.accent, "#1A1624");
+    }
+    // 凶恶黄眼
+    ctx.fillStyle = "#FFF05A";
+    ctx.fillRect(Math.round(enemy.x - 6), Math.round(enemy.y - 4 + floatY), 4, 4);
+    ctx.fillRect(Math.round(enemy.x + 2), Math.round(enemy.y - 4 + floatY), 4, 4);
+  }
+
+  // 冰霜减速视觉外框
+  if (enemy.slowTimer > 0) {
+    ctx.strokeStyle = "#5DC2ED";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(
+      Math.round(enemy.x - enemy.radius - 2),
+      Math.round(enemy.y - enemy.radius - 2 + floatY),
+      enemy.radius * 2 + 4,
+      enemy.radius * 2 + 4
+    );
+  }
+
+  // 像素血条
+  const barW = Math.max(28, enemy.radius * 2 + 4);
+  const barX = Math.round(enemy.x - barW / 2);
+  const barY = Math.round(enemy.y - enemy.radius - 14 + floatY);
+  const ratio = Math.max(0, Math.min(1, enemy.hp / enemy.maxHp));
+  ctx.fillStyle = "#1A1624";
+  ctx.fillRect(barX - 1, barY - 1, barW + 2, 7);
+  ctx.fillStyle = "#3A142D";
+  ctx.fillRect(barX, barY, barW, 5);
+  ctx.fillStyle = enemy.tier === "boss" ? "#F24B59" : enemy.tier === "elite" ? "#FFE074" : "#7CFFE8";
+  ctx.fillRect(barX, barY, Math.round(barW * ratio), 5);
+}
+
+export function renderGame(ctx, state, uiState, sprites) {
+  const width = COLS * TILE;
+  const height = ROWS * TILE;
+  const theme = SEASON_THEMES[state.level.season] || SEASON_THEMES.spring;
+
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, width, height);
+
+  // 1. 像素棋盘草地 / 沙地底砖
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      ctx.fillStyle = (r + c) % 2 === 0 ? theme.grassA : theme.grassB;
+      ctx.fillRect(c * TILE, r * TILE, TILE, TILE);
+      ctx.strokeStyle = "rgba(26, 22, 36, 0.12)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(c * TILE + 0.5, r * TILE + 0.5, TILE - 1, TILE - 1);
+      if (state.level.grid[r][c] === "X") {
+        drawBlockedTile(ctx, c, r, theme);
+      }
+    }
+  }
+
+  // 2. 道路与春溪减速段
+  drawPath(ctx, state, theme);
+
+  // 3. 建造悬停预览（像素框 + 射程圈）
+  if (uiState.selectedType && uiState.hover) {
+    const { c, r } = uiState.hover;
+    const ok = uiState.canBuildHover;
+    const spec = TOWERS[uiState.selectedType];
+    if (spec && c >= 0 && c < COLS && r >= 0 && r < ROWS) {
+      const cx = c * TILE + TILE / 2;
+      const cy = r * TILE + TILE / 2;
+      ctx.fillStyle = ok ? "rgba(124, 255, 232, 0.28)" : "rgba(242, 75, 89, 0.35)";
+      ctx.fillRect(c * TILE + 2, r * TILE + 2, TILE - 4, TILE - 4);
+      ctx.strokeStyle = ok ? "#7CFFE8" : "#F24B59";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(c * TILE + 2, r * TILE + 2, TILE - 4, TILE - 4);
+      if (ok) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, spec.levels[0].range, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  // 4. 塔与敌人按 Y 轴混合排序（3/4 俯视自然遮挡）
+  const drawables = [];
+  for (const t of state.towers) drawables.push({ kind: "tower", y: t.y, item: t });
+  for (const e of state.enemies) drawables.push({ kind: "enemy", y: e.y + (e.flying ? 30 : 0), item: e });
+  drawables.sort((a, b) => a.y - b.y);
+
+  for (const d of drawables) {
+    if (d.kind === "tower") {
+      drawTower(ctx, d.item, sprites, d.item.id === uiState.selectedTowerId);
+    } else {
+      drawEnemy(ctx, d.item, sprites, state.time);
+    }
+  }
+
+  // 5. 弹道（像素方块弹）
+  for (const p of state.projectiles) {
+    if (p.towerType === "cannon") {
+      drawPixelRect(ctx, p.x - 6, p.y - 6, 12, 12, "#2A2438", "#1A1624");
+      drawPixelRect(ctx, p.x - 3, p.y - 3, 4, 4, "#FFE074");
+    } else if (p.towerType === "ice") {
+      drawPixelRect(ctx, p.x - 5, p.y - 5, 10, 10, "#5DC2ED", "#1A1624");
+      drawPixelRect(ctx, p.x - 2, p.y - 2, 4, 4, "#D7FAFF");
+    } else {
+      drawPixelRect(ctx, p.x - 4, p.y - 4, 8, 8, "#FFE074", "#1A1624");
+    }
+  }
+
+  // 6. 电塔连锁折线电弧
+  for (const arc of state.arcs) {
+    ctx.strokeStyle = "#1A1624";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(arc.x1, arc.y1);
+    const mx = (arc.x1 + arc.x2) / 2 + ((Math.round(arc.x1) % 2 === 0 ? 1 : -1) * 8);
+    const my = (arc.y1 + arc.y2) / 2 - 6;
+    ctx.lineTo(mx, my);
+    ctx.lineTo(arc.x2, arc.y2);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#7CFFE8";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  // 7. 像素飘字（击杀金币）
+  ctx.font = 'bold 16px "Courier New", monospace';
+  ctx.textAlign = "center";
+  for (const f of state.floats) {
+    ctx.fillStyle = "#1A1624";
+    ctx.fillText(f.text, Math.round(f.x) + 2, Math.round(f.y) + 2);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, Math.round(f.x), Math.round(f.y));
+  }
+}
