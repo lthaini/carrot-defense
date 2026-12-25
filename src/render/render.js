@@ -11,7 +11,26 @@ const SPRITE_FILES = {
   cannon: "assets/sprites/tower_cannon_lv1.png",
   ice: "assets/sprites/tower_ice_lv1.png",
   tesla: "assets/sprites/tower_tesla_lv1.png",
+  arrowBase: "assets/sprites/tower_arrow_base.png",
+  arrowHead8: "assets/sprites/tower_arrow_head_8dir.png",
+  cannonBase: "assets/sprites/tower_cannon_base.png",
+  cannonHead8: "assets/sprites/tower_cannon_head_8dir.png",
+  iceBase: "assets/sprites/tower_ice_base.png",
+  iceHead8: "assets/sprites/tower_ice_head_8dir.png",
   slime: "assets/sprites/enemy_slime.png",
+  // Pixel Grove CC0 1.0 背景装饰层
+  bg_cherrytree: "assets/bg/cherrytree.png",
+  bg_bush: "assets/bg/bush.png",
+  bg_grass: "assets/bg/grass.png",
+  bg_rock: "assets/bg/rock.png",
+  bg_fence: "assets/bg/fence.png",
+  bg_tulip: "assets/bg/tulip.png",
+  bg_sunflower: "assets/bg/sunflower.png",
+  bg_beehive: "assets/bg/beehive.png",
+  bg_mushroom: "assets/bg/mushroom.png",
+  bg_coconuttree: "assets/bg/coconuttree.png",
+  bg_lighthouse: "assets/bg/lighthouse.png",
+  bg_seashell: "assets/bg/seashell.png",
 };
 
 export function loadPixelSprites() {
@@ -102,22 +121,67 @@ function drawPath(ctx, state, theme) {
 }
 
 /**
- * 绘制不可建占位装饰格（春季花丛 / 夏季礁石）
+ * 绘制空草地/沙地上的轻量点缀（小蘑菇、小石头、嫩草、小贝壳）
+ * 仅作低干扰氛围点缀，建塔后自动隐藏，绝不误导塔位判定
  */
-function drawBlockedTile(ctx, c, r, theme) {
+function drawGroundAccent(ctx, c, r, levelId, season, sprites) {
+  const hash = ((c * 73 + r * 151 + levelId * 37) >>> 0) % 29;
+  // 约 24% 的空地格子在角落放 1 个迷你点缀
+  if (hash > 6) return;
+
+  let key = "bg_grass";
+  if (season === "spring") {
+    if (hash === 0 || hash === 1) key = "bg_mushroom";
+    else if (hash === 2) key = "bg_rock";
+    else key = "bg_grass";
+  } else {
+    if (hash === 0 || hash === 1) key = "bg_seashell";
+    else if (hash === 2) key = "bg_rock";
+    else return;
+  }
+
+  const img = sprites[key];
+  if (!img || !img.complete || img.naturalWidth === 0) return;
+
+  // 偏置到格子一角，尺寸克制在 22~26px，保持草地通透可建感
+  const ox = (hash % 2 === 0 ? 4 : 30) + (hash % 3);
+  const oy = (hash % 3 === 0 ? 4 : 30);
+  const size = key === "bg_grass" ? 24 : 22;
+  ctx.save();
+  ctx.globalAlpha = 0.88;
+  ctx.drawImage(img, c * TILE + ox, r * TILE + oy, size, size);
+  ctx.restore();
+}
+
+/**
+ * 绘制不可建占位大件装饰（樱花树、椰子树、灯塔、蜂箱、郁金香、向日葵、大石块、灌木、篱笆）
+ */
+function drawBlockedProp(ctx, c, r, decorKey, theme, sprites) {
   const cx = c * TILE + TILE / 2;
   const cy = r * TILE + TILE / 2;
+  const img = sprites[`bg_${decorKey}`];
+
+  // 底部接触像素影
+  ctx.fillStyle = "rgba(26, 22, 36, 0.30)";
+  ctx.fillRect(Math.round(cx - 20), Math.round(cy + 13), 40, 8);
+
+  if (img && img.complete && img.naturalWidth > 0) {
+    // 树和灯塔略高（向上超出格子形成 3/4 俯视立体遮挡），灌木/石块/花丛贴合格子
+    const isTall = decorKey === "cherrytree" || decorKey === "coconuttree" || decorKey === "lighthouse";
+    const drawW = isTall ? 72 : 52;
+    const drawH = isTall ? 72 : 52;
+    const dx = Math.round(cx - drawW / 2);
+    const dy = Math.round(cy + 24 - drawH);
+    ctx.drawImage(img, dx, dy, drawW, drawH);
+    return;
+  }
+
+  // 图未加载完成前的像素几何兜底
   if (theme.id === "spring") {
-    // 像素花丛
     drawPixelRect(ctx, cx - 18, cy - 12, 36, 26, "#4D8A3F", "#1A1624");
-    drawPixelRect(ctx, cx - 14, cy - 16, 28, 22, "#6EB34B");
     drawPixelRect(ctx, cx - 10, cy - 12, 8, 8, theme.blockedColor, "#1A1624");
-    drawPixelRect(ctx, cx + 4, cy - 8, 8, 8, theme.blockedAccent, "#1A1624");
-    drawPixelRect(ctx, cx - 4, cy + 2, 8, 8, "#FFF05A", "#1A1624");
   } else {
-    // 夏季海岸礁石
     drawPixelRect(ctx, cx - 18, cy - 10, 36, 24, theme.blockedColor, "#1A1624");
-    drawPixelRect(ctx, cx - 12, cy - 16, 24, 14, theme.blockedAccent, "#1A1624");
   }
 }
 
@@ -148,19 +212,41 @@ function drawTower(ctx, tower, sprites, isSelected) {
   ctx.fillStyle = "rgba(26, 22, 36, 0.35)";
   ctx.fillRect(Math.round(tower.x - 20), Math.round(tower.y + 14), 40, 8);
 
-  const kickY = Math.round(tower.recoil * 3);
-  if (img && img.complete && img.naturalWidth > 0) {
-    // 32x48 源图按 1.6x~1.8x 整数近邻绘制（锚点贴合格子底部）
-    const drawW = 54;
-    const drawH = 81;
-    ctx.drawImage(
-      img,
-      Math.round(tower.x - drawW / 2),
-      Math.round(tower.y + 22 - drawH + kickY),
-      drawW,
-      drawH
-    );
+  const drawW = 54;
+  const drawH = 81;
+  const baseX = Math.round(tower.x - drawW / 2);
+  const baseY = Math.round(tower.y + 22 - drawH);
+
+  // 优先使用「固定底座 + 8 方向预绘塔头 + 反方向开火后坐」
+  const baseImg = sprites[`${tower.type}Base`];
+  const headImg = sprites[`${tower.type}Head8`];
+  if (
+    baseImg &&
+    headImg &&
+    baseImg.complete &&
+    baseImg.naturalWidth > 0 &&
+    headImg.complete &&
+    headImg.naturalWidth > 0
+  ) {
+    // 1. 底座不动
+    ctx.drawImage(baseImg, baseX, baseY, drawW, drawH);
+
+    // 2. 将 tower.angle 量化为 8 方向索引 (0=E, 1=SE, 2=S, 3=SW, 4=W, 5=NW, 6=N, 7=NE)
+    const dir = ((Math.round(tower.angle / (Math.PI / 4)) % 8) + 8) % 8;
+    // 3. 沿发弹反方向产生像素后坐力
+    const kick = tower.recoil * 4;
+    const kickX = Math.round(-Math.cos(tower.angle) * kick);
+    const kickY = Math.round(-Math.sin(tower.angle) * kick * 0.78);
+    ctx.drawImage(headImg, dir * 32, 0, 32, 48, baseX + kickX, baseY + kickY, drawW, drawH);
+  } else if (img && img.complete && img.naturalWidth > 0) {
+    // 电塔等全向对称塔：垂直微振 + 发弹顶部电球亮闪
+    const kickY = Math.round(tower.recoil * 3);
+    ctx.drawImage(img, baseX, baseY + kickY, drawW, drawH);
+    if (tower.type === "tesla" && tower.recoil > 0.25) {
+      drawPixelRect(ctx, tower.x - 7, baseY + 6 + kickY, 14, 14, "#D7FAFF");
+    }
   } else {
+    const kickY = Math.round(tower.recoil * 3);
     drawPixelRect(ctx, tower.x - 18, tower.y - 22 + kickY, 36, 42, spec.color, "#1A1624");
     drawPixelRect(ctx, tower.x - 10, tower.y - 14 + kickY, 20, 12, spec.accent, "#1A1624");
   }
@@ -242,7 +328,12 @@ export function renderGame(ctx, state, uiState, sprites) {
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, width, height);
 
-  // 1. 像素棋盘草地 / 沙地底砖
+  // 记录已建塔的格子，建塔后自动隐藏该格的小蘑菇/小草微装饰
+  const occupiedSet = new Set(state.towers.map((t) => `${t.c},${t.r}`));
+  const blockedProps = [];
+  const decorMap = state.level.decorMap || {};
+
+  // 1. 像素棋盘草地 / 沙地底砖 + 轻量微装饰
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       ctx.fillStyle = (r + c) % 2 === 0 ? theme.grassA : theme.grassB;
@@ -250,8 +341,18 @@ export function renderGame(ctx, state, uiState, sprites) {
       ctx.strokeStyle = "rgba(26, 22, 36, 0.12)";
       ctx.lineWidth = 1;
       ctx.strokeRect(c * TILE + 0.5, r * TILE + 0.5, TILE - 1, TILE - 1);
-      if (state.level.grid[r][c] === "X") {
-        drawBlockedTile(ctx, c, r, theme);
+
+      const ch = state.level.grid[r][c];
+      if (ch === "X") {
+        const defaultDecor = theme.id === "spring" ? "tulip" : "rock";
+        blockedProps.push({
+          c,
+          r,
+          y: r * TILE + TILE / 2,
+          decorKey: decorMap[`${c},${r}`] || defaultDecor,
+        });
+      } else if (ch === "." && !occupiedSet.has(`${c},${r}`)) {
+        drawGroundAccent(ctx, c, r, state.levelId, state.level.season, sprites);
       }
     }
   }
@@ -285,14 +386,17 @@ export function renderGame(ctx, state, uiState, sprites) {
     }
   }
 
-  // 4. 塔与敌人按 Y 轴混合排序（3/4 俯视自然遮挡）
+  // 4. 场景大件装饰（树/灯塔/花丛）、塔与敌人按 Y 轴混合排序（3/4 俯视自然遮挡）
   const drawables = [];
+  for (const p of blockedProps) drawables.push({ kind: "prop", y: p.y, item: p });
   for (const t of state.towers) drawables.push({ kind: "tower", y: t.y, item: t });
   for (const e of state.enemies) drawables.push({ kind: "enemy", y: e.y + (e.flying ? 30 : 0), item: e });
   drawables.sort((a, b) => a.y - b.y);
 
   for (const d of drawables) {
-    if (d.kind === "tower") {
+    if (d.kind === "prop") {
+      drawBlockedProp(ctx, d.item.c, d.item.r, d.item.decorKey, theme, sprites);
+    } else if (d.kind === "tower") {
       drawTower(ctx, d.item, sprites, d.item.id === uiState.selectedTowerId);
     } else {
       drawEnemy(ctx, d.item, sprites, state.time);

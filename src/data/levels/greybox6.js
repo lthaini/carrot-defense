@@ -85,46 +85,109 @@ export const SEASON_THEMES = {
 
 const L1_GEO = buildLevelGeometry(
   [[2, 1], [2, 5], [7, 5], [7, 10], [4, 10], [4, 14]],
-  { blockedTiles: [[0, 1], [9, 2], [0, 13], [9, 13]] }
+  {
+    blockedTiles: [[0, 1], [9, 2], [0, 7], [9, 8], [0, 13], [9, 13], [6, 1], [1, 14]],
+  }
 );
+L1_GEO.decorMap = {
+  "0,1": "cherrytree",
+  "9,2": "cherrytree",
+  "6,1": "bush",
+  "0,7": "rock",
+  "9,8": "tulip",
+  "0,13": "cherrytree",
+  "9,13": "fence",
+  "1,14": "bush",
+};
 
 const L4_GEO = buildLevelGeometry(
   [[1, 1], [1, 4], [8, 4], [8, 8], [2, 8], [2, 12], [5, 12], [5, 14]],
   {
     creekTiles: [[4, 8], [5, 8], [6, 8]], // 春溪段减速 20%
-    blockedTiles: [[4, 1], [8, 1], [0, 10], [9, 12]],
+    blockedTiles: [[4, 1], [8, 1], [0, 6], [0, 10], [9, 12], [8, 14], [1, 14]],
   }
 );
+L4_GEO.decorMap = {
+  "4,1": "beehive",
+  "8,1": "cherrytree",
+  "0,6": "sunflower",
+  "0,10": "rock",
+  "9,12": "beehive",
+  "8,14": "cherrytree",
+  "1,14": "sunflower",
+};
 
 const L6_GEO = buildLevelGeometry(
   [[1, 1], [8, 1], [8, 5], [1, 5], [1, 9], [8, 9], [8, 13], [4, 13], [4, 14]],
   {
-    // 花丛迷阵：若干不可建花丛占位格
-    blockedTiles: [[4, 3], [5, 3], [4, 7], [5, 7], [2, 11], [6, 11]],
+    // 花丛迷阵：若干不可建花丛占位格 + 边角树石
+    blockedTiles: [[4, 3], [5, 3], [4, 7], [5, 7], [2, 11], [6, 11], [0, 3], [9, 7], [0, 14], [9, 14]],
   }
 );
+L6_GEO.decorMap = {
+  "4,3": "tulip",
+  "5,3": "sunflower",
+  "4,7": "tulip",
+  "5,7": "bush",
+  "2,11": "tulip",
+  "6,11": "rock",
+  "0,3": "cherrytree",
+  "9,7": "cherrytree",
+  "0,14": "bush",
+  "9,14": "cherrytree",
+};
 
 const L8_GEO = buildLevelGeometry(
   [[4, 1], [8, 1], [8, 6], [1, 6], [1, 11], [8, 11], [8, 14], [4, 14]],
   {
     creekTiles: [[3, 6], [4, 6], [5, 6], [6, 6]], // 春溪段减速 20%
-    blockedTiles: [[4, 3], [5, 3], [4, 8], [5, 8]], // 中央大樱花树占位
+    blockedTiles: [[4, 3], [5, 3], [4, 8], [5, 8], [0, 1], [0, 14], [9, 9], [1, 3]],
   }
 );
+L8_GEO.decorMap = {
+  "4,3": "cherrytree",
+  "5,3": "tulip",
+  "4,8": "cherrytree",
+  "5,8": "rock",
+  "0,1": "cherrytree",
+  "0,14": "bush",
+  "9,9": "sunflower",
+  "1,3": "fence",
+};
 
 const L10_GEO = buildLevelGeometry(
   [[1, 1], [8, 1], [8, 6], [2, 6], [2, 10], [8, 10], [8, 13], [4, 13], [4, 14]],
   {
-    blockedTiles: [[0, 6], [9, 6], [5, 3], [5, 8], [0, 14], [9, 14]],
+    blockedTiles: [[0, 6], [9, 6], [5, 3], [5, 8], [0, 14], [9, 14], [0, 2], [9, 11]],
   }
 );
+L10_GEO.decorMap = {
+  "0,6": "coconuttree",
+  "9,6": "coconuttree",
+  "5,3": "coconuttree",
+  "5,8": "rock",
+  "0,14": "coconuttree",
+  "9,14": "seashell",
+  "0,2": "rock",
+  "9,11": "coconuttree",
+};
 
 const L15_GEO = buildLevelGeometry(
   [[2, 1], [2, 6], [7, 6], [7, 2], [9, 2], [9, 11], [1, 11], [1, 14], [5, 14]],
   {
-    blockedTiles: [[4, 2], [5, 2], [4, 8], [5, 8], [8, 14]],
+    blockedTiles: [[4, 2], [5, 2], [4, 8], [5, 8], [8, 14], [0, 3], [0, 9], [8, 0]],
   }
 );
+L15_GEO.decorMap = {
+  "4,2": "lighthouse",
+  "5,2": "rock",
+  "4,8": "coconuttree",
+  "5,8": "rock",
+  "8,14": "coconuttree",
+  "0,3": "coconuttree",
+  "0,9": "seashell",
+  "8,0": "lighthouse",
+};
 
 export const LEVELS_GREYBOX6 = [
   {
