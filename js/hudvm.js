@@ -45,7 +45,8 @@ export function hudViewModel(state, cfg) {
     nextWaveShow: nextWave ? "" : "none",
     cards: cfg.cardIds.map((id) => ({
       id,
-      disabled: over || state.coins < cfg.cardCost(id),
+      // 暂停时同步置灰塔卡，避免点了再弹“暂停中不能建造”
+      disabled: over || state.paused || state.coins < cfg.cardCost(id),
       poor: state.coins < cfg.cardCost(id),
     })),
   };

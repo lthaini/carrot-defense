@@ -22,20 +22,20 @@ test("地图网格尺寸正确", () => {
   for (const row of MAP_GRID) assert.equal(row.length, COLS);
 });
 
-test("可建造格 96 / 路径格 27 / 装饰格 37", () => {
+test("10×16 竖屏可建造格 101 / 路径格 28 / 装饰格 31", () => {
   const flat = MAP_GRID.join("");
-  assert.equal([...flat].filter((c) => c === ".").length, 96);
-  assert.equal([...flat].filter((c) => c === "#").length, 27);
-  assert.equal([...flat].filter((c) => c === "o").length, 37);
+  assert.equal([...flat].filter((c) => c === ".").length, 101);
+  assert.equal([...flat].filter((c) => c === "#").length, 28);
+  assert.equal([...flat].filter((c) => c === "o").length, 31);
 });
 
 test("路径总长 1656px", () => {
   assert.equal(Math.round(PATH_LENGTH), 1656);
 });
 
-test("路径折线端点落在边界外，怪物从左侧进场", () => {
-  assert.equal(PATH_POINTS[0][0], -1);
-  assert.ok(PATH_POINTS[PATH_POINTS.length - 1][0] > COLS - 1);
+test("路径折线从顶部边界外进场，终点落在底部守卫格", () => {
+  assert.ok(PATH_POINTS[0][1] < 0);
+  assert.ok(PATH_POINTS[PATH_POINTS.length - 1][1] >= ROWS - 2);
 });
 
 test("路径格不可建造，装饰格不可建造", () => {
@@ -175,8 +175,8 @@ test("初始金币 320，起始生命 20", () => {
 test("路径格、装饰格、已占用格都不能建造", () => {
   const s = createGame(1);
   s.coins = 9999;
-  assert.equal(placeTower(s, 0, 2, "cannon").ok, false);   // 路径
-  assert.equal(placeTower(s, 1, 0, "cannon").ok, false);   // 装饰
+  assert.equal(placeTower(s, 2, 0, "cannon").ok, false);   // 路径
+  assert.equal(placeTower(s, 0, 0, "cannon").ok, false);   // 装饰
   const r = placeTower(s, 5, 0, "cannon");
   assert.ok(r.ok);
   assert.equal(placeTower(s, 5, 0, "cannon").ok, false);   // 已占用
@@ -294,5 +294,5 @@ test("倍速不改变逻辑结果：同一游戏时刻状态完全一致", () =>
     for (let i = 0; i < frames; i += 1) update(s, 1 / 60);
     return { hp: s.hp, wave: s.wave, kills: s.stats.kills, time: Math.round(s.time * 1000) / 1000 };
   };
-  assert.deepEqual(play(1), play(3));
+  assert.deepEqual(play(1), play(2));
 });

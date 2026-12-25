@@ -67,22 +67,22 @@ export function buildBackground() {
     g.beginPath(); g.moveTo(0, r * TILE + 0.5); g.lineTo(WIDTH, r * TILE + 0.5); g.stroke();
   }
 
-  // 路面收窄到 37px / 30px：让相邻格的塔不再压进路面（这是"塔像摆在路上"的根因）
+  // 路面加宽占满路径格（外沿 90%、路面 78%），居中对齐格心且不压相邻可建格
   g.lineCap = "round";
   g.lineJoin = "round";
   g.strokeStyle = COLORS.dirtEdge;
-  g.lineWidth = TILE * 0.62;
+  g.lineWidth = TILE * 0.9;
   strokePath(g);
   g.strokeStyle = COLORS.dirt;
-  g.lineWidth = TILE * 0.5;
+  g.lineWidth = TILE * 0.78;
   strokePath(g);
 
   for (let d = 0; d < PATH_SEGMENTS.total; d += 24) {
     const p = pointAtPath(d);
-    const off = (hash2(d, 3) - 0.5) * TILE * 0.3;
+    const off = (hash2(d, 3) - 0.5) * TILE * 0.52;
     g.fillStyle = `rgba(140,110,70,${0.16 + hash2(d, 9) * 0.18})`;
     g.beginPath();
-    g.arc(p.x + off, p.y + off * 0.6, 1.6 + hash2(d, 5) * 2, 0, Math.PI * 2);
+    g.arc(p.x + off, p.y + off * 0.6, 1.8 + hash2(d, 5) * 2.2, 0, Math.PI * 2);
     g.fill();
   }
 
@@ -100,14 +100,16 @@ export function buildBackground() {
 
   const start = PATH[0];
   const end = PATH[PATH.length - 1];
-  g.fillStyle = "rgba(60,80,45,0.30)";
-  g.fillRect(start.x - 8, start.y - TILE * 0.31, 20, TILE * 0.62);
-  g.fillStyle = "rgba(38,62,28,0.8)";
-  g.font = "700 14px system-ui, sans-serif";
-  g.textAlign = "left";
-  g.fillText("入口", 10, start.y - 20);
-  g.textAlign = "right";
-  g.fillText("终点", end.x - 44, end.y - 48);
+  // 顶部竖屏入口标牌与传送底纹（与加宽后的路面等宽）
+  g.fillStyle = "rgba(40,66,34,0.34)";
+  g.fillRect(start.x - TILE * 0.45, 0, TILE * 0.9, 22);
+  g.fillStyle = "rgba(255,255,255,0.92)";
+  g.font = "700 13px system-ui, sans-serif";
+  g.textAlign = "center";
+  g.fillText("▼ 入口", start.x, 16);
+  // 底部终点提示标签（位于萝卜上方偏右，不遮血条）
+  g.fillStyle = "rgba(38,62,28,0.78)";
+  g.fillText("守卫终点", end.x, end.y + 62);
 
   // 四角压暗，把视线收到中间
   const vg = g.createRadialGradient(WIDTH / 2, HEIGHT / 2, HEIGHT * 0.35, WIDTH / 2, HEIGHT / 2, HEIGHT * 0.95);
@@ -252,10 +254,10 @@ function drawRangeOf(ctx, tower, color, alpha) {
   ctx.restore();
 }
 
-// ---------------- 萝卜 ----------------
+// ---------------- 萝卜（竖屏底部守卫） ----------------
 function drawCarrot(ctx, state) {
   const p = PATH[PATH.length - 1];
-  const x = p.x - 26;
+  const x = p.x;
   const y = p.y;
   const ratio = Math.max(0, state.hp / state.maxHp);
   const flinch = state.carrotFlinch || 0;

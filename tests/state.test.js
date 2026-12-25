@@ -59,11 +59,10 @@ test("暂停不改变放置/升级/拆除的准入（由各函数内部拦截）
 });
 
 // ---------------- cycleSpeed ----------------
-test("倍速按 1→2→3→1 循环", () => {
+test("倍速按 1→2→1 循环", () => {
   const s = createGame(1);
   assert.equal(s.speed, 1);
   assert.equal(cycleSpeed(s).speed, 2);
-  assert.equal(cycleSpeed(s).speed, 3);
   assert.equal(cycleSpeed(s).speed, 1);
 });
 

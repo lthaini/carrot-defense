@@ -177,28 +177,33 @@ function bindEvents() {
   canvas.addEventListener("contextmenu", (e) => {
     e.preventDefault();
     selectedTowerId = null;
+    selectedType = null;
+    hover = null;
+    syncShop();
     syncInspect();
   });
 
   $("startBtn").addEventListener("click", () => {
     const r = startWave(state);
     if (!r.ok) toast(r.reason);
+    else renderHud();
   });
   $("pauseBtn").addEventListener("click", () => {
     const r = togglePause(state);
     if (!r.ok) return;
-    // 立即刷新：否则按钮状态要等下一次 HUD 节拍（最多 100ms），这段时间点开波会被静默吞掉
+    // 立即刷新：同步暂停态与塔卡/开波按钮置灰状态
     renderHud();
   });
   $("speedBtn").addEventListener("click", () => {
     const r = cycleSpeed(state);
     if (!r.ok) toast(r.reason);
+    else renderHud();
   });
   $("restartBtn").addEventListener("click", () => restart());
   const muteBtn = $("muteBtn");
   if (muteBtn) {
     const paint = () => {
-      muteBtn.textContent = Sfx.muted ? "静音" : "声音";
+      muteBtn.textContent = Sfx.muted ? "🔇" : "🔊";
       muteBtn.classList.toggle("off", Sfx.muted);
       muteBtn.setAttribute("aria-pressed", Sfx.muted ? "true" : "false");
     };
@@ -206,6 +211,23 @@ function bindEvents() {
     muteBtn.addEventListener("click", () => { Sfx.toggle(); paint(); });
   }
   $("againBtn").addEventListener("click", () => restart());
+
+  // 切后台/锁屏自动暂停，防止玩家回来时漏怪
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && !state.paused && state.phase === PHASE.WAVE) {
+      if (togglePause(state).ok) renderHud();
+    }
+  });
+
+  // 碰窗口外任意别处自动收起选塔浮层（点棋盘由 onPointerDown 细分处理）
+  document.addEventListener("pointerdown", (e) => {
+    if (selectedTowerId === null) return;
+    const box = $("inspect");
+    if (box && box.contains(e.target)) return;
+    if (e.target === canvas) return;
+    selectedTowerId = null;
+    syncInspect();
+  });
 
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("resize", resizeCanvas);
@@ -227,8 +249,14 @@ function onKeyDown(ev) {
     return;
   }
   if (ev.key === "Escape") {
-    if (state.paused) { togglePause(state); $("pauseBtn").textContent = "暂停"; }
+    if (state.paused) {
+      togglePause(state);
+      renderHud();
+    }
     selectedTowerId = null;
+    selectedType = null;
+    hover = null;
+    syncShop();
     syncInspect();
   }
 }
@@ -278,6 +306,12 @@ function onPointerDown(ev) {
   if (!cell) return;
   const existing = towerAt(state, cell.col, cell.row);
   if (existing) {
+    // 再次点击当前已选中的同一座塔时收起浮层，点其他塔则切换
+    if (selectedTowerId === existing.id) {
+      selectedTowerId = null;
+      syncInspect();
+      return;
+    }
     selectedTowerId = existing.id;
     selectedType = null;
     syncShop();
@@ -285,6 +319,12 @@ function onPointerDown(ev) {
     return;
   }
   if (!selectedType) {
+    // 已有选中塔时碰棋盘别处直接自动收起浮层
+    if (selectedTowerId !== null) {
+      selectedTowerId = null;
+      syncInspect();
+      return;
+    }
     toast("先在下方选一种塔");
     return;
   }
@@ -366,65 +406,76 @@ let inspectKey = null;
 
 function syncInspect() {
   const box = $("inspect");
+  const over = state.phase === PHASE.WON || state.phase === PHASE.LOST;
   const tower = state.towers.find((t) => t.id === selectedTowerId);
 
   if (!tower) {
     if (inspectKey !== "none") {
       inspectKey = "none";
+      box.hidden = true;
       box.classList.remove("active");
-      $("inspectBody").innerHTML = "<span class=\"hint\">先点下方塔卡选一种塔，再点草地建造；点场上已有的塔可升级 / 拆除</span>";
+      $("inspectBody").innerHTML = "";
     }
     return;
   }
 
-  // 只有"选中哪座塔"或"它升到几级"变了才重建 DOM。
-  // 之前每次 HUD 刷新（10Hz）都整段重写 innerHTML，按钮在鼠标底下被换掉，手感发飘。
+  // 仅当选中塔或等级变更时重建浮层 DOM，避免 10Hz 刷新导致按钮闪烁
   const key = tower.id + ":" + tower.level;
   if (inspectKey !== key) {
     inspectKey = key;
+    box.hidden = false;
     box.classList.add("active");
     const st = statsAt(tower);
     const upCost = tower.level >= MAX_LEVEL ? null : upgradeCostOf(tower);
     const refund = Math.floor(investedOf(tower) * ECONOMY.sellRefund);
     const parts = ["<b>" + tower.def.name + "</b>", "<span class=\"lv\">Lv." + tower.level + "</span>"];
     if (tower.def.damage) {
-      parts.push("伤害 " + st.damage.toFixed(1), "射程 " + Math.round(st.range), "间隔 " + st.interval.toFixed(2) + "s");
+      parts.push("伤 " + st.damage.toFixed(0), "程 " + Math.round(st.range), "速 " + st.interval.toFixed(2) + "s");
     } else {
-      parts.push("每 " + tower.def.interval + "s 产 " + st.income + " 金币");
+      parts.push("每 " + tower.def.interval + "s +" + st.income + "金");
     }
     if (tower.def.slow) parts.push("减速 " + Math.round(tower.def.slow.factor * 100) + "%");
     if (tower.def.splash) parts.push("溅射 " + tower.def.splash);
     if (tower.def.burn) parts.push("灼烧 " + tower.def.burn.dps + "/s");
 
     $("inspectBody").innerHTML =
-      '<div class="stats">' + parts.map((x) => "<span>" + x + "</span>").join("") + "</div>" +
+      '<div class="inspect-head">' +
+        '<div class="stats">' + parts.map((x) => "<span>" + x + "</span>").join("") + "</div>" +
+        '<button id="closeInspectBtn" class="ghost inspect-close" title="关闭">×</button>' +
+      "</div>" +
       '<div class="acts">' +
-        '<button id="upBtn"' + (upCost === null ? " disabled" : "") + ">" + (upCost === null ? "已满级" : "升级 " + upCost) + "</button>" +
-        '<button id="sellBtn" class="ghost">拆除 +' + refund + "</button>" +
+        '<button id="upBtn" class="primary"' + (upCost === null ? " disabled" : "") + ">" + (upCost === null ? "已满级" : "升级 · " + upCost + "金") + "</button>" +
+        '<button id="sellBtn" class="ghost">拆除 +' + refund + "金</button>" +
       "</div>";
 
+    const closeBtn = $("closeInspectBtn");
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => {
+        selectedTowerId = null;
+        syncInspect();
+      });
+    }
     const up = $("upBtn");
     if (up) {
       up.addEventListener("click", () => {
         const r = upgradeTower(state, tower.id);
         if (!r.ok) toast(r.reason);
-        syncInspect();
+        renderHud();
       });
     }
     $("sellBtn").addEventListener("click", () => {
       const r = sellTower(state, tower.id);
       if (!r.ok) toast(r.reason);
       else selectedTowerId = null;
-      syncInspect();
+      renderHud();
     });
   }
 
-  // 每次刷新只改"能不能点"，不碰结构。
-  // 暂停时按钮直接置灰——不该让用户点了才吃一句"暂停中不能升级"。
+  // 暂停或对局结束时同步置灰升级/拆除按钮
   const up = $("upBtn");
-  if (up && tower.level < MAX_LEVEL) up.disabled = state.paused || state.coins < upgradeCostOf(tower);
+  if (up && tower.level < MAX_LEVEL) up.disabled = over || state.paused || state.coins < upgradeCostOf(tower);
   const sell = $("sellBtn");
-  if (sell) sell.disabled = state.paused;
+  if (sell) sell.disabled = over || state.paused;
 }
 
 let overlayKey = null;

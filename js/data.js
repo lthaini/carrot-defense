@@ -2,32 +2,39 @@
 // 本文件不依赖任何其他模块，Node 与浏览器共用。
 // 所有平衡性数值只允许在本文件里改；改完必须重跑 scripts/sim.js（PRD §4.2 R5）。
 
-// ---------- 棋盘 ----------
+// ---------- 棋盘（10×16 竖屏微信小游戏布局） ----------
 export const TILE = 60;
-export const COLS = 16;
-export const ROWS = 10;
-export const WIDTH = COLS * TILE; // 960
-export const HEIGHT = ROWS * TILE; // 600
+export const COLS = 10;
+export const ROWS = 16;
+export const WIDTH = COLS * TILE; // 600
+export const HEIGHT = ROWS * TILE; // 960
 
 // 格子类型：
 //   '.' 可建造   '#' 路径（不可建造）   'o' 装饰（不可建造，树/石）
-// 这张表就是地图本身，不再由几何推算——PRD 缺口 1 的补齐。
+// 10×16 竖屏 S 型单路线：顶部入口进场，底部中央萝卜守卫
 export const MAP_GRID = [
-  "ooooo......ooooo",
-  "...............o",
-  "#####....#####.o",
-  "....#....#...#.o",
-  "o...#....#...#..",
-  "o...#....#...###",
-  "oo..######......",
-  "ooo..........ooo",
-  "ooo..........ooo",
-  "oooo........oooo",
+  "oo#.....oo",
+  "o.#......o",
+  "..######..",
+  ".......#.o",
+  "o......#.o",
+  "o......#..",
+  "..######..",
+  "..#......o",
+  "o.#......o",
+  "o.#.......",
+  "..####....",
+  ".....#...o",
+  "o....#...o",
+  "o....#..oo",
+  "oo...#..oo",
+  "oooo...ooo",
 ];
 
-// 路径折线（格坐标），逐段乘以 TILE 得到像素路径
+// 路径折线（格中心坐标，逐段乘以 TILE 得到像素路径，总长精确为 1656px）
 export const PATH_POINTS = [
-  [-1, 2], [4, 2], [4, 6], [9, 6], [9, 2], [13, 2], [13, 5], [15.6, 5],
+  [2.5, -0.5], [2.5, 2.5], [7.5, 2.5], [7.5, 6.5],
+  [2.5, 6.5], [2.5, 10.5], [5.5, 10.5], [5.5, 14.1],
 ];
 
 export const PATH = PATH_POINTS.map(([x, y]) => ({ x: x * TILE, y: y * TILE }));
@@ -179,7 +186,7 @@ export const ECONOMY = {
 // ---------- 对局 ----------
 export const CARROT_HP = 20;
 export const BUILD_TIME = 12;   // 布防倒计时（秒）
-export const SPEEDS = [1, 2, 3];
+export const SPEEDS = [1, 2];
 
 // ---------- 工具 ----------
 // 说明：这里本来有一个 mulberry32 随机数生成器，但全项目从未调用过。

@@ -2,60 +2,105 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>保卫萝卜 · 网页塔防</title>
-<meta name="description" content="打开即玩的网页塔防：5 种塔、15 波、零依赖、无账号。" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>像素塔防 · 微信小游戏竖屏预览</title>
+<meta name="description" content="像素塔防：10×16 竖屏微信小游戏布局预览。" />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-<main class="app">
-  <header class="hud">
-    <div class="hud-group">
-      <div class="brand">保卫萝卜</div>
-      <div class="hp">
-        <span class="hp-num" id="hpText">20</span>
-        <div class="hp-track"><i id="hpFill" class="ok"></i></div>
+<div class="wx-shell">
+  <main class="app">
+    <!-- 顶部微信胶囊安全区 + 核心状态栏 -->
+    <header class="wx-top">
+      <div class="wx-safe-bar">
+        <div class="brand-wrap">
+          <span class="brand">像素塔防</span>
+          <span class="stage-tag">10×16 竖屏</span>
+        </div>
+        <!-- 微信小游戏右上角胶囊避让占位（仅网页预览提示用，真机上由系统胶囊覆盖） -->
+        <div class="wx-capsule-guide" aria-hidden="true" title="微信右上角胶囊安全区（HUD 避让区）">
+          <span>•••</span>
+          <i></i>
+          <span>◎</span>
+        </div>
+      </div>
+
+      <div class="hud">
+        <div class="hud-stats">
+          <div class="pill hp-pill" title="守卫生命">
+            <span class="pill-ico">❤</span>
+            <div class="hp-col">
+              <div class="hp-row">
+                <span class="pill-lbl">生命</span>
+                <b class="hp-num" id="hpText">20</b>
+              </div>
+              <div class="hp-track"><i id="hpFill" class="ok"></i></div>
+            </div>
+          </div>
+
+          <div class="pill coin-pill" title="当前金币">
+            <span class="pill-ico coin-dot" aria-hidden="true">G</span>
+            <div class="stat">
+              <label>金币</label>
+              <b id="coins">320</b>
+            </div>
+          </div>
+
+          <div class="pill wave-pill" title="当前波次">
+            <span class="pill-ico">🚩</span>
+            <div class="stat">
+              <label>波次</label>
+              <b id="wave">0/15</b>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-mini-acts">
+          <button id="muteBtn" class="icon-btn" title="开关声音">🔊</button>
+          <button id="restartBtn" class="icon-btn" title="重新开始">↻</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 中间 10×16 竖屏战场 -->
+    <div class="stage-wrap">
+      <div class="stage">
+        <canvas id="board" aria-label="10×16 竖屏游戏战场"></canvas>
+
+        <!-- 战场顶部悬浮提示（不挤压棋盘高度） -->
+        <div class="stage-top-float">
+          <div id="banner" class="banner"></div>
+          <div id="nextWave" class="nextwave"></div>
+        </div>
+
+        <!-- 选中场上塔时的底部浮层（未选中时自动隐藏） -->
+        <section class="inspect" id="inspect" hidden>
+          <div id="inspectBody"></div>
+        </section>
+
+        <!-- 胜负结算弹窗 -->
+        <div id="overlay" class="overlay" hidden>
+          <div class="panel">
+            <h2 id="overlayTitle">守住了！</h2>
+            <p id="overlayText"></p>
+            <button id="againBtn" class="primary">再来一局</button>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="hud-group stats">
-      <div class="stat"><label>金币</label><b id="coins">320</b></div>
-      <div class="stat"><label>波次</label><b id="wave">0/15</b></div>
-    </div>
-
-    <div class="hud-group actions">
-      <button id="startBtn" class="primary">立即开战</button>
-      <button id="pauseBtn">暂停</button>
-      <button id="speedBtn">1×</button>
-      <button id="muteBtn" class="ghost">声音</button>
-      <button id="restartBtn" class="ghost">重开</button>
-      <a class="star-btn" href="https://github.com/ALGSN1386/carrot-defense" target="_blank" rel="noopener" title="喜欢就点个 Star 支持我">⭐ Star</a>
-    </div>
-  </header>
-
-  <div class="stage">
-    <canvas id="board" aria-label="游戏画面"></canvas>
-    <div id="banner" class="banner"></div>
-    <div id="overlay" class="overlay" hidden>
-      <div class="panel">
-        <h2 id="overlayTitle">守住了！</h2>
-        <p id="overlayText"></p>
-        <button id="againBtn" class="primary">再来一局</button>
+    <!-- 底部单手拇指操作区 -->
+    <footer class="wx-dock">
+      <div class="dock-controls">
+        <button id="startBtn" class="primary start-btn">立即开战</button>
+        <button id="pauseBtn" class="ctrl-btn">暂停</button>
+        <button id="speedBtn" class="ctrl-btn">1×</button>
       </div>
-    </div>
-  </div>
+      <section class="shop" id="shop" aria-label="防御塔选择栏"></section>
+    </footer>
+  </main>
+</div>
 
-  <div id="nextWave" class="nextwave"></div>
-
-  <section class="shop" id="shop" aria-label="防御塔"></section>
-
-  <section class="inspect" id="inspect">
-    <div id="inspectBody"><span class="hint">选中一座塔查看数值，或点左侧塔卡建造新的塔</span></div>
-  </section>
-
-  <p class="tip">点塔卡 → 点草地建造　·　点塔可升级 / 拆除　·　空格开波　·　1–5 选塔　·　P 暂停</p>
-  <p class="support">觉得好玩？去 <a href="https://github.com/ALGSN1386/carrot-defense" target="_blank" rel="noopener">GitHub 仓库</a> 点个 ⭐ Star 支持作者，也欢迎分享给同学～</p>
-</main>
 <div id="toast" class="toast"></div>
 <script type="module" src="js/ui.js"></script>
 </body>
