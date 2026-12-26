@@ -1,0 +1,154 @@
+{
+  "name": "td-mountain-32",
+  "colors": [
+    {
+      "name": "outline",
+      "hex": "#1A1624"
+    },
+    {
+      "name": "shadow",
+      "hex": "#2A2438"
+    },
+    {
+      "name": "wood_dark",
+      "hex": "#6B3E26"
+    },
+    {
+      "name": "wood_mid",
+      "hex": "#A46438"
+    },
+    {
+      "name": "wood_light",
+      "hex": "#D69657"
+    },
+    {
+      "name": "stone_dark",
+      "hex": "#4B5263"
+    },
+    {
+      "name": "stone_mid",
+      "hex": "#7C8599"
+    },
+    {
+      "name": "stone_light",
+      "hex": "#B5BECE"
+    },
+    {
+      "name": "brass_dark",
+      "hex": "#8F5A1C"
+    },
+    {
+      "name": "brass_mid",
+      "hex": "#D99B2B"
+    },
+    {
+      "name": "brass_light",
+      "hex": "#FFE074"
+    },
+    {
+      "name": "flag_dark",
+      "hex": "#A82035"
+    },
+    {
+      "name": "flag_light",
+      "hex": "#F24B59"
+    },
+    {
+      "name": "ice_dark",
+      "hex": "#2A72A8"
+    },
+    {
+      "name": "ice_mid",
+      "hex": "#5DC2ED"
+    },
+    {
+      "name": "ice_light",
+      "hex": "#D7FAFF"
+    },
+    {
+      "name": "elec_core",
+      "hex": "#7CFFE8"
+    },
+    {
+      "name": "enemy_dark",
+      "hex": "#3A142D"
+    },
+    {
+      "name": "enemy_mid",
+      "hex": "#74204D"
+    },
+    {
+      "name": "enemy_light",
+      "hex": "#B53B6F"
+    },
+    {
+      "name": "horn_dark",
+      "hex": "#8B7D91"
+    },
+    {
+      "name": "horn_light",
+      "hex": "#E5DAE8"
+    },
+    {
+      "name": "eye_yellow",
+      "hex": "#FFF05A"
+    },
+    {
+      "name": "m_gray",
+      "hex": "#8A8D91"
+    },
+    {
+      "name": "m_deep",
+      "hex": "#5A5E63"
+    },
+    {
+      "name": "m_moss",
+      "hex": "#6FA05A"
+    },
+    {
+      "name": "m_pine",
+      "hex": "#3E6B4F"
+    },
+    {
+      "name": "m_cloud",
+      "hex": "#F2F4F5"
+    },
+    {
+      "name": "m_ochre",
+      "hex": "#B07A4A"
+    },
+    {
+      "name": "m_sky",
+      "hex": "#9FC7E8"
+    },
+    {
+      "name": "m_snow",
+      "hex": "#FFFFFF"
+    }
+  ],
+  "ramps": {
+    "rock": [
+      "m_deep",
+      "m_gray",
+      "m_cloud"
+    ],
+    "moss": [
+      "m_pine",
+      "m_moss"
+    ],
+    "ochre": [
+      "wood_dark",
+      "m_ochre",
+      "brass_light"
+    ],
+    "flag": [
+      "flag_dark",
+      "flag_light"
+    ],
+    "glow": [
+      "brass_mid",
+      "brass_light",
+      "m_snow"
+    ]
+  }
+}

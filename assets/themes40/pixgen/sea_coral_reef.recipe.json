@@ -1,0 +1,16 @@
+{
+  "format": "pixgen-recipe",
+  "version": 1,
+  "cels": [
+    { "frame":0,"layer":0,"hash":"0e2e57dc1acb33e9", "calls": [
+      { "steps": [
+        {"op":"shape","kind":"polygon","points":[[4,20],[27,20],[29,29],[2,29]],"ramp":"shell","outline":"outline","id":"rock"},
+        {"op":"shape","kind":"stroke","points":[[10,22],[6,12],[10,7]],"ramp":"coral","widths":[4,3,2],"outline":"outline","id":"branch_l"},
+        {"op":"shape","kind":"stroke","points":[[16,22],[16,6]],"ramp":"coral","widths":[5,3],"outline":"outline","id":"branch_c"},
+        {"op":"shape","kind":"stroke","points":[[21,22],[25,13],[22,8]],"ramp":"coral","widths":[4,3,2],"outline":"outline","id":"branch_r"},
+        {"op":"shape","kind":"polygon","points":[[18,20],[24,18],[25,26],[18,26]],"ramp":"kelp","outline":"outline","id":"kelp_s"},
+        {"op":"pixels","pixels":[[16,6,"d_pearl"],[10,7,"d_pearl"],[22,8,"d_glow"]],"id":"tips"}
+      ] }
+    ] }
+  ]
+}

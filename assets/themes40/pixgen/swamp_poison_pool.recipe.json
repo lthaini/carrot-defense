@@ -1,0 +1,15 @@
+{
+  "format": "pixgen-recipe",
+  "version": 1,
+  "cels": [
+    { "frame":0,"layer":0,"hash":"d80035596f3166d1", "calls": [
+      { "steps": [
+        {"op":"shape","kind":"ellipse","points":[[2,6],[29,27]],"ramp":"mud","outline":"outline","id":"rim"},
+        {"op":"shape","kind":"ellipse","points":[[5,9],[26,24]],"ramp":"pool","outline":"outline","id":"water"},
+        {"op":"shape","kind":"ellipse","points":[[9,12],[14,17]],"ramp":["s_pool","s_firefly"],"outline":"outline","id":"bub1"},
+        {"op":"shape","kind":"ellipse","points":[[18,16],[22,20]],"ramp":["s_pool","s_firefly"],"outline":"outline","id":"bub2"},
+        {"op":"pixels","pixels":[[11,14,"s_firefly"],[20,17,"s_firefly"],[15,20,"s_purple"]],"id":"glow"}
+      ] }
+    ] }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "name": "td-lava-32",
+  "colors": [
+    {
+      "name": "outline",
+      "hex": "#1A1624"
+    },
+    {
+      "name": "shadow",
+      "hex": "#2A2438"
+    },
+    {
+      "name": "wood_dark",
+      "hex": "#6B3E26"
+    },
+    {
+      "name": "wood_mid",
+      "hex": "#A46438"
+    },
+    {
+      "name": "wood_light",
+      "hex": "#D69657"
+    },
+    {
+      "name": "stone_dark",
+      "hex": "#4B5263"
+    },
+    {
+      "name": "stone_mid",
+      "hex": "#7C8599"
+    },
+    {
+      "name": "stone_light",
+      "hex": "#B5BECE"
+    },
+    {
+      "name": "brass_dark",
+      "hex": "#8F5A1C"
+    },
+    {
+      "name": "brass_mid",
+      "hex": "#D99B2B"
+    },
+    {
+      "name": "brass_light",
+      "hex": "#FFE074"
+    },
+    {
+      "name": "flag_dark",
+      "hex": "#A82035"
+    },
+    {
+      "name": "flag_light",
+      "hex": "#F24B59"
+    },
+    {
+      "name": "ice_dark",
+      "hex": "#2A72A8"
+    },
+    {
+      "name": "ice_mid",
+      "hex": "#5DC2ED"
+    },
+    {
+      "name": "ice_light",
+      "hex": "#D7FAFF"
+    },
+    {
+      "name": "elec_core",
+      "hex": "#7CFFE8"
+    },
+    {
+      "name": "enemy_dark",
+      "hex": "#3A142D"
+    },
+    {
+      "name": "enemy_mid",
+      "hex": "#74204D"
+    },
+    {
+      "name": "enemy_light",
+      "hex": "#B53B6F"
+    },
+    {
+      "name": "horn_dark",
+      "hex": "#8B7D91"
+    },
+    {
+      "name": "horn_light",
+      "hex": "#E5DAE8"
+    },
+    {
+      "name": "eye_yellow",
+      "hex": "#FFF05A"
+    },
+    {
+      "name": "l_char",
+      "hex": "#2B2320"
+    },
+    {
+      "name": "l_ash_dark",
+      "hex": "#4A3F3A"
+    },
+    {
+      "name": "l_orange",
+      "hex": "#F07A2A"
+    },
+    {
+      "name": "l_yellow",
+      "hex": "#FFC93C"
+    },
+    {
+      "name": "l_darkred",
+      "hex": "#A83A2A"
+    },
+    {
+      "name": "l_spark",
+      "hex": "#FF9A5A"
+    },
+    {
+      "name": "l_red",
+      "hex": "#E84A2A"
+    },
+    {
+      "name": "l_ash",
+      "hex": "#9A8F88"
+    }
+  ],
+  "ramps": {
+    "obsidian": [
+      "l_char",
+      "l_ash_dark",
+      "l_ash"
+    ],
+    "magma": [
+      "l_darkred",
+      "l_red",
+      "l_orange",
+      "l_yellow"
+    ],
+    "crystal": [
+      "l_darkred",
+      "l_orange",
+      "l_yellow"
+    ]
+  }
+}

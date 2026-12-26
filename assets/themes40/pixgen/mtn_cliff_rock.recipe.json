@@ -1,0 +1,14 @@
+{
+  "format": "pixgen-recipe",
+  "version": 1,
+  "cels": [
+    { "frame":0,"layer":0,"hash":"4f5860b38acc5ec7", "calls": [
+      { "steps": [
+        {"op":"shape","kind":"polygon","points":[[5,12],[13,5],[24,8],[28,19],[25,29],[6,29],[3,21]],"ramp":"rock","outline":"outline","id":"main"},
+        {"op":"shape","kind":"polygon","points":[[18,18],[28,17],[30,27],[19,29]],"ramp":"rock","outline":"outline","id":"sub"},
+        {"op":"shape","kind":"polygon","points":[[10,7],[19,8],[21,13],[9,12]],"ramp":"moss","outline":"outline","id":"moss_cap"},
+        {"op":"pixels","pixels":[[12,6,"m_snow"],[13,6,"m_snow"],[14,6,"m_snow"]],"id":"snow_tip"}
+      ] }
+    ] }
+  ]
+}

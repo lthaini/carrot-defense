@@ -1,0 +1,18 @@
+{
+  "format": "pixgen-recipe",
+  "version": 1,
+  "cels": [
+    { "frame":0,"layer":0,"hash":"5cb975c9c3bb3247", "calls": [
+      { "steps": [
+        {"op":"shape","kind":"ellipse","points":[[6,24],[25,30]],"ramp":"mud","outline":"outline","id":"clump"},
+        {"op":"shape","kind":"stroke","points":[[10,26],[7,10]],"ramp":"reed","widths":[3,2],"outline":"outline","id":"s1"},
+        {"op":"shape","kind":"stroke","points":[[15,27],[15,6]],"ramp":"reed","widths":[3,2],"outline":"outline","id":"s2"},
+        {"op":"shape","kind":"stroke","points":[[20,26],[24,11]],"ramp":"reed","widths":[3,2],"outline":"outline","id":"s3"},
+        {"op":"shape","kind":"ellipse","points":[[5,6],[9,12]],"ramp":"mud","outline":"outline","id":"cat1"},
+        {"op":"shape","kind":"ellipse","points":[[13,3],[17,9]],"ramp":"mud","outline":"outline","id":"cat2"},
+        {"op":"shape","kind":"ellipse","points":[[22,7],[26,13]],"ramp":"mud","outline":"outline","id":"cat3"},
+        {"op":"pixels","pixels":[[4,15,"s_firefly"],[27,6,"s_firefly"]],"id":"fireflies"}
+      ] }
+    ] }
+  ]
+}

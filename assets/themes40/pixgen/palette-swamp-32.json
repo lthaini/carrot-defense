@@ -1,0 +1,151 @@
+{
+  "name": "td-swamp-32",
+  "colors": [
+    {
+      "name": "outline",
+      "hex": "#1A1624"
+    },
+    {
+      "name": "shadow",
+      "hex": "#2A2438"
+    },
+    {
+      "name": "wood_dark",
+      "hex": "#6B3E26"
+    },
+    {
+      "name": "wood_mid",
+      "hex": "#A46438"
+    },
+    {
+      "name": "wood_light",
+      "hex": "#D69657"
+    },
+    {
+      "name": "stone_dark",
+      "hex": "#4B5263"
+    },
+    {
+      "name": "stone_mid",
+      "hex": "#7C8599"
+    },
+    {
+      "name": "stone_light",
+      "hex": "#B5BECE"
+    },
+    {
+      "name": "brass_dark",
+      "hex": "#8F5A1C"
+    },
+    {
+      "name": "brass_mid",
+      "hex": "#D99B2B"
+    },
+    {
+      "name": "brass_light",
+      "hex": "#FFE074"
+    },
+    {
+      "name": "flag_dark",
+      "hex": "#A82035"
+    },
+    {
+      "name": "flag_light",
+      "hex": "#F24B59"
+    },
+    {
+      "name": "ice_dark",
+      "hex": "#2A72A8"
+    },
+    {
+      "name": "ice_mid",
+      "hex": "#5DC2ED"
+    },
+    {
+      "name": "ice_light",
+      "hex": "#D7FAFF"
+    },
+    {
+      "name": "elec_core",
+      "hex": "#7CFFE8"
+    },
+    {
+      "name": "enemy_dark",
+      "hex": "#3A142D"
+    },
+    {
+      "name": "enemy_mid",
+      "hex": "#74204D"
+    },
+    {
+      "name": "enemy_light",
+      "hex": "#B53B6F"
+    },
+    {
+      "name": "horn_dark",
+      "hex": "#8B7D91"
+    },
+    {
+      "name": "horn_light",
+      "hex": "#E5DAE8"
+    },
+    {
+      "name": "eye_yellow",
+      "hex": "#FFF05A"
+    },
+    {
+      "name": "s_dark",
+      "hex": "#2F4A3A"
+    },
+    {
+      "name": "s_green",
+      "hex": "#4E7A4E"
+    },
+    {
+      "name": "s_purple",
+      "hex": "#8E5AA8"
+    },
+    {
+      "name": "s_mud",
+      "hex": "#6B4A2F"
+    },
+    {
+      "name": "s_moss",
+      "hex": "#A8B45A"
+    },
+    {
+      "name": "s_fog",
+      "hex": "#B8C4BC"
+    },
+    {
+      "name": "s_firefly",
+      "hex": "#D8E86A"
+    },
+    {
+      "name": "s_pool",
+      "hex": "#3A7A7A"
+    }
+  ],
+  "ramps": {
+    "reed": [
+      "s_dark",
+      "s_green",
+      "s_moss"
+    ],
+    "poison": [
+      "enemy_dark",
+      "s_purple",
+      "horn_light"
+    ],
+    "pool": [
+      "s_dark",
+      "s_pool",
+      "s_firefly"
+    ],
+    "mud": [
+      "outline",
+      "s_mud",
+      "wood_mid"
+    ]
+  }
+}

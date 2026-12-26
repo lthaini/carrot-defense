@@ -1,0 +1,15 @@
+{
+  "format": "pixgen-recipe",
+  "version": 1,
+  "cels": [
+    { "frame":0,"layer":0,"hash":"132a8719342086fc", "calls": [
+      { "steps": [
+        {"op":"shape","kind":"polygon","points":[[8,25],[17,25],[19,30],[6,30]],"ramp":"rock","outline":"outline","id":"base"},
+        {"op":"shape","kind":"stroke","points":[[12,4],[12,27]],"ramp":"ochre","widths":[3,3],"outline":"outline","id":"pole"},
+        {"op":"shape","kind":"polygon","points":[[13,5],[27,8],[23,12],[27,16],[13,16]],"ramp":"flag","outline":"outline","id":"flag"},
+        {"op":"pixels","pixels":[[17,10,"brass_light"],[18,10,"brass_light"],[17,11,"brass_light"],[18,11,"brass_light"]],"id":"emblem"},
+        {"op":"shape","kind":"ellipse","points":[[10,2],[14,5]],"ramp":"ochre","outline":"outline","id":"cap"}
+      ] }
+    ] }
+  ]
+}

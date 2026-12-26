@@ -1,0 +1,156 @@
+{
+  "name": "td-deepsea-32",
+  "colors": [
+    {
+      "name": "outline",
+      "hex": "#1A1624"
+    },
+    {
+      "name": "shadow",
+      "hex": "#2A2438"
+    },
+    {
+      "name": "wood_dark",
+      "hex": "#6B3E26"
+    },
+    {
+      "name": "wood_mid",
+      "hex": "#A46438"
+    },
+    {
+      "name": "wood_light",
+      "hex": "#D69657"
+    },
+    {
+      "name": "stone_dark",
+      "hex": "#4B5263"
+    },
+    {
+      "name": "stone_mid",
+      "hex": "#7C8599"
+    },
+    {
+      "name": "stone_light",
+      "hex": "#B5BECE"
+    },
+    {
+      "name": "brass_dark",
+      "hex": "#8F5A1C"
+    },
+    {
+      "name": "brass_mid",
+      "hex": "#D99B2B"
+    },
+    {
+      "name": "brass_light",
+      "hex": "#FFE074"
+    },
+    {
+      "name": "flag_dark",
+      "hex": "#A82035"
+    },
+    {
+      "name": "flag_light",
+      "hex": "#F24B59"
+    },
+    {
+      "name": "ice_dark",
+      "hex": "#2A72A8"
+    },
+    {
+      "name": "ice_mid",
+      "hex": "#5DC2ED"
+    },
+    {
+      "name": "ice_light",
+      "hex": "#D7FAFF"
+    },
+    {
+      "name": "elec_core",
+      "hex": "#7CFFE8"
+    },
+    {
+      "name": "enemy_dark",
+      "hex": "#3A142D"
+    },
+    {
+      "name": "enemy_mid",
+      "hex": "#74204D"
+    },
+    {
+      "name": "enemy_light",
+      "hex": "#B53B6F"
+    },
+    {
+      "name": "horn_dark",
+      "hex": "#8B7D91"
+    },
+    {
+      "name": "horn_light",
+      "hex": "#E5DAE8"
+    },
+    {
+      "name": "eye_yellow",
+      "hex": "#FFF05A"
+    },
+    {
+      "name": "d_deep",
+      "hex": "#16324F"
+    },
+    {
+      "name": "d_blue",
+      "hex": "#1F5A7A"
+    },
+    {
+      "name": "d_cyan",
+      "hex": "#3AA8A0"
+    },
+    {
+      "name": "d_coral",
+      "hex": "#F28A8A"
+    },
+    {
+      "name": "d_pearl",
+      "hex": "#F5EFE0"
+    },
+    {
+      "name": "d_sand",
+      "hex": "#C8B88A"
+    },
+    {
+      "name": "d_kelp",
+      "hex": "#3A7A5A"
+    },
+    {
+      "name": "d_glow",
+      "hex": "#FFE89A"
+    }
+  ],
+  "ramps": {
+    "hull": [
+      "wood_dark",
+      "wood_mid",
+      "d_sand"
+    ],
+    "coral": [
+      "flag_dark",
+      "d_coral",
+      "d_pearl"
+    ],
+    "kelp": [
+      "d_deep",
+      "d_kelp",
+      "d_cyan"
+    ],
+    "pearl": [
+      "d_sand",
+      "d_pearl",
+      "d_glow"
+    ],
+    "shell": [
+      "d_deep",
+      "d_blue",
+      "d_cyan"
+    ]
+  }
+}

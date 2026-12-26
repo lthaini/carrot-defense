@@ -1,0 +1,15 @@
+{
+  "format": "pixgen-recipe",
+  "version": 1,
+  "cels": [
+    { "frame":0,"layer":0,"hash":"bf0ab15003065b11", "calls": [
+      { "steps": [
+        {"op":"shape","kind":"polygon","points":[[1,1],[30,1],[30,30],[1,30]],"ramp":"magma","outline":"outline","id":"frame"},
+        {"op":"shape","kind":"blob","points":[[8,7],[16,6],[22,10],[18,15],[9,14]],"ramp":["l_orange","l_yellow"],"outline":"outline","id":"flow1"},
+        {"op":"shape","kind":"blob","points":[[12,19],[23,18],[26,24],[19,27],[10,25]],"ramp":["l_orange","l_yellow"],"outline":"outline","id":"flow2"},
+        {"op":"shape","kind":"polygon","points":[[4,17],[10,16],[11,21],[5,22]],"ramp":"obsidian","outline":"outline","id":"crust"},
+        {"op":"pixels","pixels":[[14,9,"l_yellow"],[19,22,"l_yellow"],[24,9,"l_spark"]],"id":"hot"}
+      ] }
+    ] }
+  ]
+}

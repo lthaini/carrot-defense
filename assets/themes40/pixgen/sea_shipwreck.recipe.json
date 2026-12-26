@@ -1,0 +1,17 @@
+{
+  "format": "pixgen-recipe",
+  "version": 1,
+  "cels": [
+    { "frame":0,"layer":0,"hash":"60c3cfe8322b2aed", "calls": [
+      { "steps": [
+        {"op":"shape","kind":"polygon","points":[[3,17],[28,15],[26,28],[5,29]],"ramp":"hull","outline":"outline","id":"hull"},
+        {"op":"shape","kind":"polygon","points":[[5,13],[26,11],[27,17],[4,18]],"ramp":"hull","outline":"outline","id":"deck"},
+        {"op":"shape","kind":"stroke","points":[[15,4],[13,16]],"ramp":"hull","widths":[3,3],"outline":"outline","id":"mast"},
+        {"op":"shape","kind":"polygon","points":[[15,5],[25,7],[22,12],[14,12]],"ramp":["d_sand","d_pearl"],"outline":"outline","id":"sail"},
+        {"op":"shape","kind":"ellipse","points":[[9,20],[15,25]],"ramp":["outline","d_deep"],"outline":"outline","id":"hole"},
+        {"op":"shape","kind":"polygon","points":[[21,21],[27,19],[28,28],[21,28]],"ramp":"kelp","outline":"outline","id":"kelp"},
+        {"op":"pixels","pixels":[[11,8,"d_cyan"],[24,4,"d_pearl"],[7,11,"d_glow"]],"id":"bubbles"}
+      ] }
+    ] }
+  ]
+}

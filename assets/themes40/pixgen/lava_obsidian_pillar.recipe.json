@@ -1,0 +1,15 @@
+{
+  "format": "pixgen-recipe",
+  "version": 1,
+  "cels": [
+    { "frame":0,"layer":0,"hash":"af54ff5c4f453021", "calls": [
+      { "steps": [
+        {"op":"shape","kind":"polygon","points":[[4,24],[27,24],[29,30],[2,30]],"ramp":"obsidian","outline":"outline","id":"base"},
+        {"op":"shape","kind":"polygon","points":[[6,13],[12,9],[13,26],[5,26]],"ramp":"obsidian","outline":"outline","id":"pillar_l"},
+        {"op":"shape","kind":"polygon","points":[[11,4],[20,6],[22,26],[10,26]],"ramp":"obsidian","outline":"outline","id":"pillar_m"},
+        {"op":"shape","kind":"polygon","points":[[20,12],[26,15],[26,26],[19,26]],"ramp":"obsidian","outline":"outline","id":"pillar_r"},
+        {"op":"pixels","pixels":[[14,10,"l_orange"],[15,11,"l_yellow"],[15,12,"l_orange"],[16,16,"l_red"],[16,17,"l_orange"],[17,18,"l_yellow"],[9,18,"l_orange"],[22,19,"l_red"]],"id":"veins"}
+      ] }
+    ] }
+  ]
+}
