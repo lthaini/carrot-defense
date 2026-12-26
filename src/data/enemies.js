@@ -1,13 +1,13 @@
 /**
- * v1 敌人数据表（3 基础怪 + 飞行怪 + 精英 / 首个 Boss 椰子蟹王）
+ * 40 关八大主题完整敌人数据表（3 基础怪 + 飞行怪 + 各篇章精英 + 四大 Boss）
  * 严格遵循《像素塔防总纲 v2》与 54e4dbb Boss 节奏定版：
  * - 普通怪漏扣 1，精英漏扣 3，Boss 漏扣 10（总血 20，允许漏 1 次不直接判败）
- * - 每 10 关 1 个 Boss：第 10 关 Boss 椰子蟹王（地面高防，炮/箭克制）
- * - 大章鱼按定版归位为 16 关精英（elite_octopus，漏扣 3）
+ * - 每 10 关 1 个 Boss：10 椰子蟹王 / 20 南瓜魔像王 / 30 冰霜巨人 / 40 深海利维坦
  */
-export const ENEMY_DATA_VERSION = "2.1.0";
+export const ENEMY_DATA_VERSION = "3.0.0";
 
 export const ENEMIES = {
+  // ===== 基础 3 怪 + 飞行怪 =====
   slime: {
     id: "slime",
     name: "尖角史莱姆",
@@ -64,6 +64,8 @@ export const ENEMIES = {
     color: "#5E235C",
     accent: "#D7FAFF",
   },
+
+  // ===== 主题特色精英（漏扣 3） =====
   elite_slime: {
     id: "elite_slime",
     name: "精英大史莱姆",
@@ -83,15 +85,101 @@ export const ENEMIES = {
     name: "精英大章鱼",
     tier: "elite",
     flying: false,
-    hp: 520,
+    hp: 440,
     speed: 38,
-    armor: 5,
+    armor: 6,
     reward: 95,
     leak: 3,
     radius: 22,
     color: "#491642",
     accent: "#F24B59",
   },
+  elite_scarecrow: {
+    id: "elite_scarecrow",
+    name: "精英稻草人王",
+    tier: "elite",
+    flying: false,
+    hp: 460,
+    speed: 44,
+    armor: 5,
+    reward: 105,
+    leak: 3,
+    radius: 22,
+    color: "#5C2A1A",
+    accent: "#FFE074",
+  },
+  elite_yeti: {
+    id: "elite_yeti",
+    name: "精英雪怪",
+    tier: "elite",
+    flying: false,
+    hp: 490,
+    speed: 36,
+    armor: 8,
+    reward: 115,
+    leak: 3,
+    radius: 22,
+    color: "#3B4A6B",
+    accent: "#D7FAFF",
+  },
+  elite_golem: {
+    id: "elite_golem",
+    name: "精英石甲兽王",
+    tier: "elite",
+    flying: false,
+    hp: 520,
+    speed: 34,
+    armor: 11,
+    reward: 130,
+    leak: 3,
+    radius: 23,
+    color: "#4A4E59",
+    accent: "#E5DAE8",
+  },
+  elite_toad: {
+    id: "elite_toad",
+    name: "精英毒潭巨蛙",
+    tier: "elite",
+    flying: false,
+    hp: 500,
+    speed: 46,
+    armor: 6,
+    reward: 135,
+    leak: 3,
+    radius: 22,
+    color: "#522A6B",
+    accent: "#D8E86A",
+  },
+  elite_magma: {
+    id: "elite_magma",
+    name: "精英熔岩巨像",
+    tier: "elite",
+    flying: false,
+    hp: 540,
+    speed: 35,
+    armor: 10,
+    reward: 145,
+    leak: 3,
+    radius: 23,
+    color: "#6B1B1B",
+    accent: "#FFC93C",
+  },
+  elite_deepguard: {
+    id: "elite_deepguard",
+    name: "精英深海守卫",
+    tier: "elite",
+    flying: false,
+    hp: 550,
+    speed: 40,
+    armor: 9,
+    reward: 155,
+    leak: 3,
+    radius: 22,
+    color: "#1F3B5C",
+    accent: "#7CFFE8",
+  },
+
+  // ===== 四大篇章 Boss（每 10 关 1 个，漏扣 10） =====
   boss_crab_king: {
     id: "boss_crab_king",
     name: "椰子蟹王",
@@ -99,11 +187,53 @@ export const ENEMIES = {
     flying: false,
     hp: 760,
     speed: 34,
-    armor: 10, // 地面高防：考炮塔破甲 + 冰塔减速 + 箭塔输出
+    armor: 10,
     reward: 180,
-    leak: 10,  // 总血 20，允许漏 1 次不直接判败
+    leak: 10,
     radius: 26,
     color: "#3A142D",
     accent: "#FFE074",
+  },
+  boss_pumpkin_king: {
+    id: "boss_pumpkin_king",
+    name: "南瓜魔像王",
+    tier: "boss",
+    flying: false,
+    hp: 820,
+    speed: 34,
+    armor: 8,
+    reward: 220,
+    leak: 10,
+    radius: 26,
+    color: "#6E2A14",
+    accent: "#FFC93C",
+  },
+  boss_frost_giant: {
+    id: "boss_frost_giant",
+    name: "冰霜巨人",
+    tier: "boss",
+    flying: false,
+    hp: 900,
+    speed: 32,
+    armor: 11,
+    reward: 260,
+    leak: 10,
+    radius: 27,
+    color: "#223D5E",
+    accent: "#D7FAFF",
+  },
+  boss_leviathan: {
+    id: "boss_leviathan",
+    name: "深海利维坦",
+    tier: "boss",
+    flying: false,
+    hp: 980,
+    speed: 31,
+    armor: 12,
+    reward: 320,
+    leak: 10,
+    radius: 28,
+    color: "#1B1E42",
+    accent: "#7CFFE8",
   },
 };

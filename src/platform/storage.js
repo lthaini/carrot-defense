@@ -8,7 +8,7 @@ export const SAVE_KEY = "pixel_td_save_v1";
 export function createDefaultSave() {
   return {
     version: SAVE_VERSION,
-    unlockedLevelIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15], // 1-10 关试玩段 + 15 关飞行潮验收关全部开放
+    unlockedLevelIds: Array.from({ length: 40 }, (_, i) => i + 1), // 全 40 关开放试玩
     levelStars: {}, // { [levelId]: number (0..6) }
     lastLevelId: 1,
   };

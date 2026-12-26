@@ -1,9 +1,9 @@
 /**
- * Web 入口与交互绑定（像素化全界面 UI + 6 关灰盒切换 + 切后台自动暂停 + 点击外部自动收起弹窗）
+ * Web 入口与交互绑定（像素风主菜单 + 独立全屏选关界面 + 10x16 战斗界面）
  */
 import { createGame, PHASE } from "../core/game.js";
 import { TOWERS } from "../data/towers.js";
-import { LEVELS_GREYBOX6, COLS, ROWS, TILE } from "../data/levels/greybox6.js";
+import { LEVELS_40 as LEVELS_GREYBOX6, CHAPTERS_40, COLS, ROWS, TILE } from "../data/levels/greybox6.js";
 import { buildHudViewModel } from "../ui/hudvm.js";
 import { renderGame, loadPixelSprites } from "../render/render.js";
 import { loadSave, writeSave, recordLevelStars, getTotalStars } from "../platform/storage.js";
@@ -20,7 +20,9 @@ const adapter = createPlatformAdapter({
 const { save } = loadSave(window.localStorage);
 const sprites = loadPixelSprites();
 
+let currentScreen = "home"; // "home" | "levels" | "game"
 let game = createGame(save.lastLevelId || 1);
+
 const uiState = {
   selectedType: null,
   selectedTowerId: null,
@@ -50,6 +52,89 @@ function clearSelection() {
   syncHud();
 }
 
+function syncHomeScreen() {
+  const totalStars = getTotalStars(save);
+  $("homeTotalStars").textContent = String(totalStars);
+  const resumeId = save.lastLevelId || 1;
+  const lv = LEVELS_GREYBOX6.find((l) => l.id === resumeId) || LEVELS_GREYBOX6[0];
+  $("homeStartBtn").textContent = totalStars > 0 ? `继续 第${lv.id}关` : "开始游戏";
+}
+
+function renderLevelsScreen() {
+  $("levelsTotalStars").textContent = String(getTotalStars(save));
+  const container = $("levelChapters");
+  container.innerHTML = "";
+
+  const BOSS_IDS = new Set([10, 20, 30, 40]);
+  const ELITE_IDS = new Set([8, 16, 23, 29, 32, 34, 37, 39]);
+
+  for (const ch of CHAPTERS_40) {
+    const levels = LEVELS_GREYBOX6.filter((l) => l.id >= ch.range[0] && l.id <= ch.range[1]);
+    const block = document.createElement("div");
+    block.className = "chapter-block";
+    block.innerHTML = `<div class="chapter-head ${ch.id}"><span>${ch.title}</span><span>${levels.length} 关</span></div>`;
+
+    const grid = document.createElement("div");
+    grid.className = "chapter-grid";
+
+    for (const lv of levels) {
+      const stars = save.levelStars[lv.id] || 0;
+      const isBoss = BOSS_IDS.has(lv.id);
+      const isElite = ELITE_IDS.has(lv.id);
+      const shortName = lv.name.replace(/^第\d+关\s*·\s*/, "");
+
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className =
+        "level-tile-card" +
+        (isBoss ? " is-boss" : "") +
+        (lv.id === save.lastLevelId ? " is-current" : "");
+
+      const badgeHtml = isBoss
+        ? `<span class="tile-badge boss">BOSS</span>`
+        : isElite
+        ? `<span class="tile-badge elite">精英</span>`
+        : "";
+
+      card.innerHTML = `
+        <div class="tile-top">
+          <span class="tile-num">第 ${lv.id} 关</span>
+          ${badgeHtml}
+        </div>
+        <div class="tile-name">${shortName}</div>
+        <div class="tile-foot">
+          <span class="tile-stars">${"★".repeat(Math.min(3, stars))}${"☆".repeat(Math.max(0, 3 - Math.min(3, stars)))}</span>
+          <span>${lv.waves.length}波</span>
+        </div>
+      `;
+      card.addEventListener("click", () => startLevel(lv.id));
+      grid.appendChild(card);
+    }
+
+    block.appendChild(grid);
+    container.appendChild(block);
+  }
+}
+
+function showScreen(name) {
+  currentScreen = name;
+  $("screenHome").hidden = name !== "home";
+  $("screenLevels").hidden = name !== "levels";
+  $("screenGame").hidden = name !== "game";
+
+  if (name === "home") {
+    if (game.state.phase === PHASE.WAVE) game.setPaused(true);
+    syncHomeScreen();
+  } else if (name === "levels") {
+    if (game.state.phase === PHASE.WAVE) game.setPaused(true);
+    renderLevelsScreen();
+  } else if (name === "game") {
+    syncHud();
+    syncInspect();
+    syncLevelTip();
+  }
+}
+
 function syncLevelTip() {
   const bar = $("levelTip");
   const text = $("levelTipText");
@@ -62,15 +147,14 @@ function syncLevelTip() {
   }
 }
 
-function switchLevel(levelId) {
+function startLevel(levelId) {
   game = createGame(levelId);
   save.lastLevelId = game.state.levelId;
   writeSave(window.localStorage, save);
-  $("levelModal").hidden = true;
   $("resultModal").hidden = true;
   clearSelection();
-  syncLevelTip();
-  showToast(`已切换至 ${game.state.level.name}`);
+  showScreen("game");
+  showToast(`已进入 ${game.state.level.name}`);
 }
 
 function buildTowerCards() {
@@ -169,29 +253,6 @@ function syncInspect() {
   pop.hidden = false;
 }
 
-function renderLevelModal() {
-  const list = $("levelList");
-  list.innerHTML = "";
-  for (const lv of LEVELS_GREYBOX6) {
-    const stars = save.levelStars[lv.id] || 0;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "px-level-item" + (lv.id === game.state.levelId ? " current" : "");
-    btn.innerHTML = `
-      <div class="px-level-main">
-        <strong>${lv.name}</strong>
-        <span>${lv.subtitle}</span>
-      </div>
-      <div class="px-level-meta">
-        <span>★ ${stars}/3</span>
-        <span>${lv.waves.length}波 · 金${lv.startCoins}</span>
-      </div>
-    `;
-    btn.addEventListener("click", () => switchLevel(lv.id));
-    list.appendChild(btn);
-  }
-}
-
 function showResultModal(won) {
   const modal = $("resultModal");
   const title = $("resultTitle");
@@ -211,13 +272,12 @@ function showResultModal(won) {
     desc.textContent = `坚守至第 ${game.state.wave}/${game.state.totalWaves} 波 · 击杀 ${game.state.kills}`;
   }
 
-  // 下一关按钮
   const idx = LEVELS_GREYBOX6.findIndex((l) => l.id === game.state.levelId);
   const nextLv = LEVELS_GREYBOX6[idx + 1];
   const nextBtn = $("nextLevelBtn");
   nextBtn.hidden = !won || !nextLv;
   if (nextLv) {
-    nextBtn.onclick = () => switchLevel(nextLv.id);
+    nextBtn.onclick = () => startLevel(nextLv.id);
   }
 
   modal.hidden = false;
@@ -232,6 +292,17 @@ function getTileFromEvent(e) {
   return { c: Math.floor(x / TILE), r: Math.floor(y / TILE) };
 }
 
+// ===== 主菜单 & 选关按钮事件 =====
+$("homeStartBtn").addEventListener("click", () => startLevel(save.lastLevelId || 1));
+$("homeLevelsBtn").addEventListener("click", () => showScreen("levels"));
+$("levelsBackHomeBtn").addEventListener("click", () => showScreen("home"));
+$("levelBtn").addEventListener("click", () => showScreen("levels"));
+$("resultLevelsBtn").addEventListener("click", () => {
+  $("resultModal").hidden = true;
+  showScreen("levels");
+});
+
+// ===== 战斗画布交互 =====
 canvas.addEventListener("pointermove", (e) => {
   if (!uiState.selectedType) {
     uiState.hover = null;
@@ -253,7 +324,6 @@ canvas.addEventListener("click", (e) => {
 
   if (existing) {
     uiState.selectedType = null;
-    // 再点同一座塔自动收起浮层
     uiState.selectedTowerId = uiState.selectedTowerId === existing.id ? null : existing.id;
     syncInspect();
     syncHud();
@@ -274,7 +344,6 @@ canvas.addEventListener("click", (e) => {
     return;
   }
 
-  // 点击空地/道路自动收起塔浮层
   if (uiState.selectedTowerId !== null) {
     uiState.selectedTowerId = null;
     syncInspect();
@@ -343,25 +412,11 @@ $("pauseBtn").addEventListener("click", () => {
   syncInspect();
 });
 
-$("levelBtn").addEventListener("click", () => {
-  renderLevelModal();
-  $("levelModal").hidden = false;
-});
+$("retryBtn").addEventListener("click", () => startLevel(game.state.levelId));
+$("restartBtn").addEventListener("click", () => startLevel(game.state.levelId));
 
-$("closeLevelModal").addEventListener("click", () => {
-  $("levelModal").hidden = true;
-});
-
-$("retryBtn").addEventListener("click", () => {
-  switchLevel(game.state.levelId);
-});
-
-$("restartBtn").addEventListener("click", () => {
-  switchLevel(game.state.levelId);
-});
-
-// 快捷键：Esc 取消选中或解除暂停，P 暂停，1-4 选塔
 window.addEventListener("keydown", (e) => {
+  if (currentScreen !== "game") return;
   if (e.key === "Escape") {
     if (uiState.selectedType || uiState.selectedTowerId !== null) {
       clearSelection();
@@ -377,9 +432,8 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
-// 切后台自动暂停（防漏怪）
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && game.state.phase === PHASE.WAVE && !game.state.paused) {
+  if (document.hidden && currentScreen === "game" && game.state.phase === PHASE.WAVE && !game.state.paused) {
     game.setPaused(true);
     syncHud();
     syncInspect();
@@ -387,27 +441,27 @@ document.addEventListener("visibilitychange", () => {
 });
 
 buildTowerCards();
-syncLevelTip();
-syncHud();
-syncInspect();
+showScreen("home");
 
 let lastTs = performance.now();
 function loop(now) {
   const dt = Math.min(0.1, (now - lastTs) / 1000);
   lastTs = now;
 
-  game.step(dt);
-  const events = game.flushEvents();
-  if (events.length > 0) {
-    syncHud();
-    if (uiState.selectedTowerId !== null) syncInspect();
-    for (const ev of events) {
-      if (ev.type === "won") showResultModal(true);
-      if (ev.type === "lost") showResultModal(false);
+  if (currentScreen === "game") {
+    game.step(dt);
+    const events = game.flushEvents();
+    if (events.length > 0) {
+      syncHud();
+      if (uiState.selectedTowerId !== null) syncInspect();
+      for (const ev of events) {
+        if (ev.type === "won") showResultModal(true);
+        if (ev.type === "lost") showResultModal(false);
+      }
     }
+    renderGame(ctx, game.state, uiState, sprites);
   }
 
-  renderGame(ctx, game.state, uiState, sprites);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

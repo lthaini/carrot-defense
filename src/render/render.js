@@ -37,6 +37,32 @@ const SPRITE_FILES = {
   bg_starfish: "assets/bg/pixgen/starfish.png",
   bg_wood_bridge: "assets/bg/pixgen/wood_bridge.png",
   bg_spring_lantern: "assets/bg/pixgen/spring_lantern.png",
+  // 秋 / 冬 CC0 1.0 背景装饰
+  bg_maple: "assets/bg/maple.png",
+  bg_campfire: "assets/bg/campfire.png",
+  bg_pinetree: "assets/bg/pinetree.png",
+  bg_firtree: "assets/bg/firtree.png",
+  bg_icicle: "assets/bg/icicle.png",
+  bg_snowbridge: "assets/bg/snowbridge.png",
+  // 31-40 关新增四主题（山地 / 沼泽 / 岩浆 / 深海）CC0 + Pixgen 实图
+  bg_mtn_cliff_rock: "assets/themes40/pixgen/mtn_cliff_rock.png",
+  bg_mtn_stone_lantern: "assets/themes40/pixgen/mtn_stone_lantern.png",
+  bg_mtn_banner: "assets/themes40/pixgen/mtn_banner.png",
+  bg_swamp_poison_pool: "assets/themes40/pixgen/swamp_poison_pool.png",
+  bg_swamp_poison_shroom: "assets/themes40/pixgen/swamp_poison_shroom.png",
+  bg_swamp_reed: "assets/themes40/pixgen/swamp_reed.png",
+  bg_swamp_deadtree: "assets/themes40/cc0/swamp_1612_deadtree.png",
+  bg_swamp_lotus: "assets/themes40/cc0/swamp_0068_lotus.png",
+  bg_lava_river_tile: "assets/themes40/pixgen/lava_river_tile.png",
+  bg_lava_obsidian_pillar: "assets/themes40/pixgen/lava_obsidian_pillar.png",
+  bg_lava_fire_crystal: "assets/themes40/pixgen/lava_fire_crystal.png",
+  bg_lava_volcano: "assets/themes40/cc0/lava_0117_volcano.png",
+  bg_sea_coral_reef: "assets/themes40/pixgen/sea_coral_reef.png",
+  bg_sea_shipwreck: "assets/themes40/pixgen/sea_shipwreck.png",
+  bg_sea_pearl_clam: "assets/themes40/pixgen/sea_pearl_clam.png",
+  bg_sea_coral: "assets/themes40/cc0/deepsea_0247_coral.png",
+  bg_sea_seaweed: "assets/themes40/cc0/deepsea_1819_seaweed.png",
+  bg_sea_chest: "assets/themes40/cc0/deepsea_0837_treasurechest.png",
 };
 
 export function loadPixelSprites() {
@@ -189,6 +215,16 @@ function drawBlockedProp(ctx, c, r, decorKey, theme, sprites) {
   const cx = c * TILE + TILE / 2;
   const cy = r * TILE + TILE / 2;
   const img = sprites[`bg_${decorKey}`];
+  const isFlatTile = decorKey === "swamp_poison_pool" || decorKey === "lava_river_tile";
+
+  if (isFlatTile) {
+    ctx.fillStyle = "#1A1624";
+    ctx.fillRect(c * TILE, r * TILE, TILE, TILE);
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.drawImage(img, c * TILE + 2, r * TILE + 2, TILE - 4, TILE - 4);
+    }
+    return;
+  }
 
   // 统一不可建障碍标识：底部深墨投影 + 深描边影盘
   ctx.fillStyle = "rgba(26, 22, 36, 0.45)";
@@ -198,7 +234,15 @@ function drawBlockedProp(ctx, c, r, decorKey, theme, sprites) {
   ctx.strokeRect(Math.round(c * TILE + 4), Math.round(r * TILE + 4), TILE - 8, TILE - 8);
 
   if (img && img.complete && img.naturalWidth > 0) {
-    const isTall = decorKey === "cherrytree" || decorKey === "coconuttree" || decorKey === "lighthouse";
+    const isTall =
+      decorKey === "cherrytree" ||
+      decorKey === "coconuttree" ||
+      decorKey === "lighthouse" ||
+      decorKey === "pinetree" ||
+      decorKey === "firtree" ||
+      decorKey === "swamp_deadtree" ||
+      decorKey === "lava_volcano" ||
+      decorKey === "sea_shipwreck";
     const drawW = isTall ? 72 : 52;
     const drawH = isTall ? 72 : 52;
     const dx = Math.round(cx - drawW / 2);

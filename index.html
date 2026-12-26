@@ -3,102 +3,155 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>像素塔防 · 6关灰盒像素风</title>
+  <title>像素塔防 · 四季守卫</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="phone-frame">
-    <!-- 顶部微信小游戏胶囊安全区 -->
-    <header class="wx-top-bar">
-      <div class="wx-safe-row">
-        <button id="levelBtn" type="button" class="px-btn px-btn-small">选关</button>
-        <div class="wx-level-title" id="levelTitle">第1关 · 嫩芽小路</div>
+    <!-- ==================== 1. 游戏开始界面（主菜单） ==================== -->
+    <section id="screenHome" class="px-screen px-home-screen">
+      <div class="wx-home-safe">
+        <span class="px-ver-badge">v2.1 像素版</span>
         <div class="wx-capsule-guide" title="微信右上角胶囊安全区避让标尺">胶囊区</div>
       </div>
 
-      <div class="hud-stats-row">
-        <div class="px-badge">
-          <span class="px-heart"></span>
-          <span id="livesVal">20/20</span>
+      <div class="home-hero">
+        <div class="home-emblem">八大主题 · 全40关</div>
+        <h1 class="home-title">像素塔防</h1>
+
+        <!-- Pixgen 自绘像素角色展示舞台 -->
+        <div class="home-stage">
+          <div class="home-stage-sky"></div>
+          <div class="home-stage-grass"></div>
+          <div class="home-stage-row">
+            <img src="assets/sprites/tower_arrow_lv1.png" alt="箭塔" class="stage-tower" />
+            <img src="assets/sprites/tower_cannon_lv1.png" alt="炮塔" class="stage-tower" />
+            <img src="assets/sprites/tower_ice_lv1.png" alt="冰塔" class="stage-tower" />
+            <img src="assets/sprites/tower_tesla_lv1.png" alt="电塔" class="stage-tower" />
+          </div>
+          <div class="home-stage-road">
+            <img src="assets/sprites/enemy_slime.png" alt="尖角史莱姆" class="stage-enemy" />
+            <img src="assets/sprites/enemy_boss_crab_king.png" alt="椰子蟹王" class="stage-boss" />
+            <img src="assets/sprites/enemy_slime.png" alt="尖角史莱姆" class="stage-enemy" />
+          </div>
         </div>
-        <div class="px-badge">
-          <span class="px-coin"></span>
-          <span id="coinsVal">240</span>
-        </div>
-        <div class="px-badge">
-          <span class="px-label">波次</span>
-          <span id="waveVal">0/5</span>
-        </div>
-        <div class="px-badge">
+
+        <div class="home-star-pill">
           <span class="px-star">★</span>
-          <span id="totalStarsVal">0</span>
+          <span>已获总星：</span>
+          <strong id="homeTotalStars">0</strong>
         </div>
       </div>
-    </header>
 
-    <!-- 10x16 竖屏像素棋盘区 -->
-    <main class="board-wrap">
-      <div id="levelTip" class="px-tip-bar" hidden>
-        <span id="levelTipText"></span>
-        <button id="closeTipBtn" type="button" class="px-close" aria-label="收起提示">×</button>
+      <div class="home-actions">
+        <button id="homeStartBtn" type="button" class="px-btn px-btn-primary px-btn-lg">开始游戏</button>
+        <button id="homeLevelsBtn" type="button" class="px-btn px-btn-gold px-btn-lg">选择关卡</button>
       </div>
-      <canvas id="board" width="600" height="960"></canvas>
 
-      <!-- 选中塔像素浮层（碰窗口外自动收起） -->
-      <section id="inspectPop" class="px-inspect" hidden>
-        <div class="px-inspect-head">
-          <span id="insName" class="px-tag-title">箭塔</span>
-          <span id="insLv" class="px-tag">Lv.1</span>
-          <span id="insDmg" class="px-tag">伤 16</span>
-          <span id="insRange" class="px-tag">程 158</span>
-          <span id="insTag" class="px-tag px-tag-air">对空</span>
-          <button id="closeInspectBtn" type="button" class="px-close" aria-label="关闭">×</button>
+      <div class="home-foot">纯单机休闲 · 4基础克制塔免费畅玩</div>
+    </section>
+
+    <!-- ==================== 2. 独立全屏选关界面 ==================== -->
+    <section id="screenLevels" class="px-screen px-levels-screen" hidden>
+      <header class="wx-top-bar">
+        <div class="wx-safe-row">
+          <button id="levelsBackHomeBtn" type="button" class="px-btn px-btn-small">← 主页</button>
+          <div class="wx-level-title">选择关卡</div>
+          <div class="wx-capsule-guide" title="微信右上角胶囊安全区避让标尺">胶囊区</div>
         </div>
-        <div class="px-inspect-actions">
-          <button id="upBtn" type="button" class="px-btn px-btn-gold">升级</button>
-          <button id="sellBtn" type="button" class="px-btn px-btn-danger">拆除</button>
+        <div class="levels-summary-bar">
+          <span>当前版本：<strong id="levelsProgressText">全 40 关 · 4大Boss</strong></span>
+          <span class="levels-star-tag"><span class="px-star">★</span> <strong id="levelsTotalStars">0</strong></span>
         </div>
-      </section>
+      </header>
 
-      <div id="toast" class="px-toast" role="status" aria-live="polite"></div>
-    </main>
+      <div id="levelChapters" class="levels-scroll"></div>
+    </section>
 
-    <!-- 底部单手控制栏 + 4塔像素卡栏 -->
-    <footer class="bottom-dock">
-      <div class="ctrl-row">
-        <button id="waveBtn" type="button" class="px-btn px-btn-primary">立即开战</button>
-        <button id="speedBtn" type="button" class="px-btn">倍速 1×</button>
-        <button id="pauseBtn" type="button" class="px-btn" aria-pressed="false">暂停</button>
-        <button id="restartBtn" type="button" class="px-btn">重开</button>
+    <!-- ==================== 3. 战斗界面 ==================== -->
+    <section id="screenGame" class="px-screen px-game-screen" hidden>
+      <!-- 顶部微信小游戏胶囊安全区 -->
+      <header class="wx-top-bar">
+        <div class="wx-safe-row">
+          <button id="levelBtn" type="button" class="px-btn px-btn-small">← 选关</button>
+          <div class="wx-level-title" id="levelTitle">第1关 · 嫩芽小路</div>
+          <div class="wx-capsule-guide" title="微信右上角胶囊安全区避让标尺">胶囊区</div>
+        </div>
+
+        <div class="hud-stats-row">
+          <div class="px-badge">
+            <span class="px-heart"></span>
+            <span id="livesVal">20/20</span>
+          </div>
+          <div class="px-badge">
+            <span class="px-coin"></span>
+            <span id="coinsVal">240</span>
+          </div>
+          <div class="px-badge">
+            <span class="px-label">波次</span>
+            <span id="waveVal">0/5</span>
+          </div>
+          <div class="px-badge">
+            <span class="px-star">★</span>
+            <span id="totalStarsVal">0</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- 10x16 竖屏像素棋盘区 -->
+      <main class="board-wrap">
+        <div id="levelTip" class="px-tip-bar" hidden>
+          <span id="levelTipText"></span>
+          <button id="closeTipBtn" type="button" class="px-close" aria-label="收起提示">×</button>
+        </div>
+        <canvas id="board" width="600" height="960"></canvas>
+
+        <!-- 选中塔像素浮层（碰窗口外自动收起） -->
+        <section id="inspectPop" class="px-inspect" hidden>
+          <div class="px-inspect-head">
+            <span id="insName" class="px-tag-title">箭塔</span>
+            <span id="insLv" class="px-tag">Lv.1</span>
+            <span id="insDmg" class="px-tag">伤 16</span>
+            <span id="insRange" class="px-tag">程 158</span>
+            <span id="insTag" class="px-tag px-tag-air">对空</span>
+            <button id="closeInspectBtn" type="button" class="px-close" aria-label="关闭">×</button>
+          </div>
+          <div class="px-inspect-actions">
+            <button id="upBtn" type="button" class="px-btn px-btn-gold">升级</button>
+            <button id="sellBtn" type="button" class="px-btn px-btn-danger">拆除</button>
+          </div>
+        </section>
+
+        <div id="toast" class="px-toast" role="status" aria-live="polite"></div>
+      </main>
+
+      <!-- 底部单手控制栏 + 4塔像素卡栏 -->
+      <footer class="bottom-dock">
+        <div class="ctrl-row">
+          <button id="waveBtn" type="button" class="px-btn px-btn-primary">立即开战</button>
+          <button id="speedBtn" type="button" class="px-btn">倍速 1×</button>
+          <button id="pauseBtn" type="button" class="px-btn" aria-pressed="false">暂停</button>
+          <button id="restartBtn" type="button" class="px-btn">重开</button>
+        </div>
+        <div id="towerCards" class="tower-cards"></div>
+      </footer>
+
+      <!-- 胜负结算弹窗（广告ID为空时自动无广告按钮） -->
+      <div id="resultModal" class="px-modal-backdrop" hidden>
+        <div class="px-modal px-result-modal">
+          <div class="px-modal-head">
+            <span id="resultTitle">防线告捷！</span>
+          </div>
+          <div id="resultStars" class="px-result-stars">★★★</div>
+          <p id="resultDesc" class="px-result-desc"></p>
+          <div class="px-result-actions">
+            <button id="resultLevelsBtn" type="button" class="px-btn">返回选关</button>
+            <button id="retryBtn" type="button" class="px-btn">再玩一次</button>
+            <button id="nextLevelBtn" type="button" class="px-btn px-btn-primary">下一关</button>
+          </div>
+        </div>
       </div>
-      <div id="towerCards" class="tower-cards"></div>
-    </footer>
-
-    <!-- 6关灰盒选关弹窗 -->
-    <div id="levelModal" class="px-modal-backdrop" hidden>
-      <div class="px-modal">
-        <div class="px-modal-head">
-          <span>1-10关试玩 · 关卡选择</span>
-          <button id="closeLevelModal" type="button" class="px-close">×</button>
-        </div>
-        <div id="levelList" class="px-level-list"></div>
-      </div>
-    </div>
-
-    <!-- 胜负结算弹窗（广告ID为空时自动无广告按钮） -->
-    <div id="resultModal" class="px-modal-backdrop" hidden>
-      <div class="px-modal px-result-modal">
-        <div class="px-modal-head">
-          <span id="resultTitle">防线告捷！</span>
-        </div>
-        <div id="resultStars" class="px-result-stars">★★★</div>
-        <p id="resultDesc" class="px-result-desc"></p>
-        <div class="px-result-actions">
-          <button id="retryBtn" type="button" class="px-btn">再玩一次</button>
-          <button id="nextLevelBtn" type="button" class="px-btn px-btn-primary">下一关</button>
-        </div>
-      </div>
-    </div>
+    </section>
   </div>
 
   <script type="module" src="src/platform/web-entry.js"></script>
