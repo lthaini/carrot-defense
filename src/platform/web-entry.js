@@ -50,6 +50,18 @@ function clearSelection() {
   syncHud();
 }
 
+function syncLevelTip() {
+  const bar = $("levelTip");
+  const text = $("levelTipText");
+  if (!bar || !text) return;
+  if (game.state.level.tip) {
+    text.textContent = game.state.level.tip;
+    bar.hidden = false;
+  } else {
+    bar.hidden = true;
+  }
+}
+
 function switchLevel(levelId) {
   game = createGame(levelId);
   save.lastLevelId = game.state.levelId;
@@ -57,6 +69,7 @@ function switchLevel(levelId) {
   $("levelModal").hidden = true;
   $("resultModal").hidden = true;
   clearSelection();
+  syncLevelTip();
   showToast(`已切换至 ${game.state.level.name}`);
 }
 
@@ -282,6 +295,10 @@ document.addEventListener("pointerdown", (e) => {
   }
 });
 
+$("closeTipBtn").addEventListener("click", () => {
+  $("levelTip").hidden = true;
+});
+
 $("closeInspectBtn").addEventListener("click", () => {
   uiState.selectedTowerId = null;
   syncInspect();
@@ -370,6 +387,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 buildTowerCards();
+syncLevelTip();
 syncHud();
 syncInspect();
 

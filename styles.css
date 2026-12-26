@@ -357,6 +357,30 @@ body {
   gap: 3px;
 }
 
+/* 关内像素战术提示条（如第 10 关电塔教学提示） */
+.px-tip-bar {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  background: #3B2718;
+  color: var(--gold);
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 2px 0 var(--panel-wood-hi), 0 3px 0 var(--ink);
+  padding: 6px 8px;
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 20;
+}
+
+.px-tip-bar[hidden] {
+  display: none;
+}
+
 /* 像素提示 Toast */
 .px-toast {
   position: absolute;

@@ -38,6 +38,10 @@
 
     <!-- 10x16 竖屏像素棋盘区 -->
     <main class="board-wrap">
+      <div id="levelTip" class="px-tip-bar" hidden>
+        <span id="levelTipText"></span>
+        <button id="closeTipBtn" type="button" class="px-close" aria-label="收起提示">×</button>
+      </div>
       <canvas id="board" width="600" height="960"></canvas>
 
       <!-- 选中塔像素浮层（碰窗口外自动收起） -->
@@ -74,7 +78,7 @@
     <div id="levelModal" class="px-modal-backdrop" hidden>
       <div class="px-modal">
         <div class="px-modal-head">
-          <span>6关灰盒 · 关卡选择</span>
+          <span>1-10关试玩 · 关卡选择</span>
           <button id="closeLevelModal" type="button" class="px-close">×</button>
         </div>
         <div id="levelList" class="px-level-list"></div>

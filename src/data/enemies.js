@@ -1,10 +1,11 @@
 /**
- * v1 敌人数据表（3 基础怪 + 飞行怪 + 精英 / Boss）
- * 严格遵循《像素塔防总纲 v2》：
+ * v1 敌人数据表（3 基础怪 + 飞行怪 + 精英 / 首个 Boss 椰子蟹王）
+ * 严格遵循《像素塔防总纲 v2》与 54e4dbb Boss 节奏定版：
  * - 普通怪漏扣 1，精英漏扣 3，Boss 漏扣 10（总血 20，允许漏 1 次不直接判败）
- * - 飞行怪仅受箭塔/电塔攻击，不受炮塔/冰塔及地面溪流减速影响
+ * - 每 10 关 1 个 Boss：第 10 关 Boss 椰子蟹王（地面高防，炮/箭克制）
+ * - 大章鱼按定版归位为 16 关精英（elite_octopus，漏扣 3）
  */
-export const ENEMY_DATA_VERSION = "2.0.0";
+export const ENEMY_DATA_VERSION = "2.1.0";
 
 export const ENEMIES = {
   slime: {
@@ -77,18 +78,32 @@ export const ENEMIES = {
     color: "#631644",
     accent: "#FFF05A",
   },
-  boss_octopus: {
-    id: "boss_octopus",
-    name: "大章鱼首领",
+  elite_octopus: {
+    id: "elite_octopus",
+    name: "精英大章鱼",
+    tier: "elite",
+    flying: false,
+    hp: 520,
+    speed: 38,
+    armor: 5,
+    reward: 95,
+    leak: 3,
+    radius: 22,
+    color: "#491642",
+    accent: "#F24B59",
+  },
+  boss_crab_king: {
+    id: "boss_crab_king",
+    name: "椰子蟹王",
     tier: "boss",
     flying: false,
-    hp: 960,
+    hp: 760,
     speed: 34,
-    armor: 6,
+    armor: 10, // 地面高防：考炮塔破甲 + 冰塔减速 + 箭塔输出
     reward: 180,
-    leak: 10,
-    radius: 25,
+    leak: 10,  // 总血 20，允许漏 1 次不直接判败
+    radius: 26,
     color: "#3A142D",
-    accent: "#F24B59",
+    accent: "#FFE074",
   },
 };

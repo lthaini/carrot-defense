@@ -108,23 +108,24 @@ test("对空过滤：炮塔与冰塔不打飞行海鸥，箭塔与电塔可打�
   assert.ok(g.state.enemies[0].hp < 100, "电塔必须能命中飞行海鸥");
 });
 
-test("漏怪扣血：精英扣 3，Boss 扣 10（总血 20 漏 1 次 Boss 不判败）", () => {
-  const g = createGame(15);
+test("漏怪扣血：精英扣 3，第10关 Boss 椰子蟹王扣 10（总血 20 漏 1 次不判败）", () => {
+  const g = createGame(10);
+  assert.ok(g.state.level.tip && g.state.level.tip.includes("电塔"), "第 10 关必须包含电塔教学提示");
   g.state.phase = PHASE.WAVE;
-  g.state.wave = 1;
+  g.state.wave = 10;
   const endDist = g.state.pathCache.totalLen - 1;
   g.state.enemies.push({
     id: 777,
-    type: "boss_octopus",
+    type: "boss_crab_king",
     tier: "boss",
     flying: false,
-    hp: 900,
-    maxHp: 900,
+    hp: 760,
+    maxHp: 760,
     speed: 120,
-    armor: 5,
+    armor: 10,
     reward: 180,
     leak: 10,
-    radius: 25,
+    radius: 26,
     x: 0,
     y: 0,
     dist: endDist,
@@ -137,7 +138,7 @@ test("漏怪扣血：精英扣 3，Boss 扣 10（总血 20 漏 1 次 Boss 不判
   });
 
   g.stepOnce(FIXED_DT);
-  assert.equal(g.state.lives, 10, "Boss 漏怪应扣 10 血");
+  assert.equal(g.state.lives, 10, "Boss 椰子蟹王漏怪应扣 10 血");
   assert.notEqual(g.state.phase, PHASE.LOST, "总血 20 漏 1 次 Boss 不应直接判败");
 });
 

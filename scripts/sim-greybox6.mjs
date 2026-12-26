@@ -46,14 +46,24 @@ function runLevel(levelId, strategy = "smart") {
       const counts = { arrow: 0, cannon: 0, ice: 0, tesla: 0 };
       for (const t of g.state.towers) counts[t.type]++;
 
-      // 选出下一个最想造的塔种
-      let desired = "arrow";
-      if (allowed.includes("tesla") && counts.tesla < 2) desired = "tesla";
-      else if (allowed.includes("ice") && counts.ice < 1) desired = "ice";
-      else if (allowed.includes("cannon") && counts.cannon < 2) desired = "cannon";
-      else if (allowed.includes("tesla") && counts.tesla <= counts.arrow) desired = "tesla";
-      else if (allowed.includes("cannon") && counts.cannon * 2 < g.state.towers.length) desired = "cannon";
-      else if (allowed.includes("ice") && counts.ice < 2 && g.state.towers.length >= 4) desired = "ice";
+    // 选出下一个最想造的塔种
+    let desired = "arrow";
+    if (strategy === "dumb_tesla" && allowed.includes("tesla")) {
+      // 豆丁专项检验：第 10 关“笨人主砸电塔”策略
+      desired = "tesla";
+    } else if (allowed.includes("cannon") && counts.cannon < 2) {
+      desired = "cannon";
+    } else if (allowed.includes("ice") && counts.ice < 1) {
+      desired = "ice";
+    } else if (allowed.includes("tesla") && levelId >= 15 && counts.tesla < 3) {
+      desired = "tesla";
+    } else if (allowed.includes("cannon") && counts.cannon * 2 < g.state.towers.length) {
+      desired = "cannon";
+    } else if (allowed.includes("ice") && counts.ice < 2 && g.state.towers.length >= 4) {
+      desired = "ice";
+    } else if (allowed.includes("tesla") && counts.tesla < 2) {
+      desired = "tesla";
+    }
 
       // 已有 >= 3 座塔时优先升级低级主力塔
       const upgradable = g.state.towers
@@ -122,7 +132,7 @@ function runLevel(levelId, strategy = "smart") {
 }
 
 let allPass = true;
-console.log("=== 6 关灰盒无头难度仿真报告 ===");
+console.log("=== 1-10 关 (+15关验收) 全量无头难度仿真报告 ===");
 for (const lv of LEVELS_GREYBOX6) {
   const noBuild = runLevel(lv.id, "none");
   const smart = runLevel(lv.id, "smart");
@@ -137,8 +147,14 @@ for (const lv of LEVELS_GREYBOX6) {
   );
 }
 
+// 豆丁 54e4dbb 专项校验：第 10 关“笨人主砸电塔”策略表现
+const dumb10 = runLevel(10, "dumb_tesla");
+console.log(
+  `[豆丁专项 · 第10关笨人全砸电塔] 结果:${dumb10.phase} 止步/通关波次:W${dumb10.wave}/${dumb10.totalWaves} 剩血:${dumb10.lives}/${dumb10.maxLives} 塔:${dumb10.towers} 剩金:${dumb10.coins}`
+);
+
 if (!allPass) {
   console.error("存在未通过仿真校验的关卡！");
   process.exit(1);
 }
-console.log("ALL 6 GREYBOX LEVELS PASSED.");
+console.log(`ALL ${LEVELS_GREYBOX6.length} LEVELS PASSED.`);

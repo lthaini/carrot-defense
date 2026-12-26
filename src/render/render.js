@@ -18,6 +18,7 @@ const SPRITE_FILES = {
   iceBase: "assets/sprites/tower_ice_base.png",
   iceHead8: "assets/sprites/tower_ice_head_8dir.png",
   slime: "assets/sprites/enemy_slime.png",
+  boss_crab_king: "assets/sprites/enemy_boss_crab_king.png",
   // Pixel Grove CC0 1.0 背景装饰层
   bg_cherrytree: "assets/bg/cherrytree.png",
   bg_bush: "assets/bg/bush.png",
@@ -298,10 +299,10 @@ function drawEnemy(ctx, enemy, sprites, time) {
     6
   );
 
-  const img = enemy.type === "slime" ? sprites.slime : null;
+  const img = enemy.type === "slime" ? sprites.slime : enemy.type === "boss_crab_king" ? sprites.boss_crab_king : null;
   if (img && img.complete && img.naturalWidth > 0 && enemy.hitFlash <= 0) {
-    const size = 44;
-    ctx.drawImage(img, Math.round(enemy.x - size / 2), Math.round(enemy.y - size / 2 - 4 + floatY), size, size);
+    const size = enemy.type === "boss_crab_king" ? 72 : 44;
+    ctx.drawImage(img, Math.round(enemy.x - size / 2), Math.round(enemy.y - size / 2 - (enemy.type === "boss_crab_king" ? 8 : 4) + floatY), size, size);
   } else {
     const fill = enemy.hitFlash > 0 ? "#FFFFFF" : spec.color;
     const r = enemy.radius;
