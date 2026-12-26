@@ -90,9 +90,129 @@ function drawPixelRect(ctx, x, y, w, h, fill, outline = null) {
 }
 
 /**
- * 夏季海滩：统一距离场像素阶梯海湾（>=2 列宽 120px+ 整片海 + 自然起伏白浪花线）
+ * 绘制像素风小鱼（支持 left/right/up/down 四个朝向 + 水下暗影 + 尾鳍摆动 + 气泡）
  */
-function drawSummerOcean(ctx, state, theme) {
+function drawPixelFish(ctx, x, y, dir, bodyColor, stripeColor, time, phase) {
+  const rx = Math.round(x);
+  const ry = Math.round(y);
+  const wag = Math.sin(time * 6 + phase) > 0 ? 1 : -1;
+
+  ctx.save();
+  ctx.translate(rx, ry);
+  if (dir === "left") ctx.scale(-1, 1);
+  else if (dir === "up") ctx.rotate(-Math.PI / 2);
+  else if (dir === "down") ctx.rotate(Math.PI / 2);
+
+  // 水下微弱投影
+  ctx.fillStyle = "rgba(10, 32, 58, 0.35)";
+  ctx.fillRect(-7, 5, 14, 3);
+
+  // 鱼尾（随时间摆动）
+  ctx.fillStyle = stripeColor;
+  ctx.fillRect(-11, -3 + wag, 4, 6);
+  ctx.fillRect(-13, -4 + wag, 2, 2);
+  ctx.fillRect(-13, 2 + wag, 2, 2);
+
+  // 鱼身
+  ctx.fillStyle = bodyColor;
+  ctx.fillRect(-7, -4, 14, 8);
+  ctx.fillRect(7, -2, 3, 4);
+
+  // 背鳍与条纹
+  ctx.fillStyle = stripeColor;
+  ctx.fillRect(-3, -6, 6, 2);
+  ctx.fillRect(-2, -3, 3, 6);
+
+  // 像素眼睛
+  ctx.fillStyle = "#1A1624";
+  ctx.fillRect(4, -2, 2, 2);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(5, -2, 1, 1);
+
+  ctx.restore();
+
+  // 偶尔冒出的像素小气泡
+  const bubbleCycle = (time * 0.7 + phase) % 3.2;
+  if (bubbleCycle < 1.2) {
+    const by = Math.round(ry - 8 - bubbleCycle * 14);
+    const bx = Math.round(rx + Math.sin(bubbleCycle * 5 + phase) * 3);
+    ctx.fillStyle = "rgba(232, 251, 255, 0.72)";
+    ctx.fillRect(bx, by, 3, 3);
+  }
+}
+
+/**
+ * 夏季海域生物装饰层：海底贝壳/海星/珊瑚/海草 + 缓慢左右/上下游动的小鱼（纯视觉层）
+ */
+function drawSummerMarineLife(ctx, state, sprites) {
+  const side = state.level.oceanSide;
+  if (!side) return;
+  const W = COLS * TILE;
+  const t = state.time || 0;
+  const lid = state.levelId || 9;
+  const seaMinX = side === "right" ? W - 88 : 18;
+  const seaMaxX = side === "right" ? W - 20 : 86;
+  const seaMidX = (seaMinX + seaMaxX) / 2;
+
+  // 1. 海底静态生物（贝壳、海星、珊瑚、海草），按关卡号确定性分布于安全水域内
+  const staticItems = [
+    { key: "seashell", x: seaMinX + 10 + ((lid * 11) % 24), y: 150 + ((lid * 29) % 70) },
+    { key: "starfish", x: seaMaxX - 28 - ((lid * 7) % 20), y: 340 + ((lid * 31) % 80) },
+    { key: "sea_seaweed", x: seaMinX + 8 + ((lid * 13) % 26), y: 540 + ((lid * 23) % 90) },
+    { key: "sea_coral", x: seaMaxX - 30 - ((lid * 17) % 18), y: 740 + ((lid * 19) % 80) },
+    { key: "seashell", x: seaMinX + 16 + ((lid * 5) % 22), y: 865 + ((lid * 13) % 35) },
+  ];
+
+  ctx.save();
+  ctx.globalAlpha = 0.84;
+  for (const item of staticItems) {
+    const img = sprites[`bg_${item.key}`];
+    if (img && img.complete && img.naturalWidth > 0) {
+      // 水下轻柔暗影
+      ctx.fillStyle = "rgba(10, 32, 58, 0.30)";
+      ctx.fillRect(Math.round(item.x + 3), Math.round(item.y + 20), 22, 6);
+      ctx.drawImage(img, Math.round(item.x), Math.round(item.y), 28, 28);
+    }
+  }
+  ctx.restore();
+
+  // 2. 缓慢移动的像素小鱼（1 条顶部左右巡游 + 1 条侧海左右巡游 + 2 条侧海上下巡游）
+  const topPhase = lid * 1.1;
+  const topProgress = Math.sin(t * 0.22 + topPhase);
+  const topDir = Math.cos(t * 0.22 + topPhase) >= 0 ? "right" : "left";
+  const topX = W / 2 + topProgress * 210;
+  const topY = 18 + Math.sin(t * 0.9 + topPhase) * 3;
+  drawPixelFish(ctx, topX, topY, topDir, "#FF8A4C", "#FFE074", t, topPhase);
+
+  // 侧边海左右缓慢游动小鱼
+  const sideHPhase = lid * 1.7 + 0.8;
+  const sideHProg = Math.sin(t * 0.35 + sideHPhase);
+  const sideHDir = Math.cos(t * 0.35 + sideHPhase) >= 0 ? "right" : "left";
+  const sideHX = seaMidX + sideHProg * 20;
+  const sideHY = 460 + ((lid * 37) % 90) + Math.sin(t * 1.1 + sideHPhase) * 6;
+  drawPixelFish(ctx, sideHX, sideHY, sideHDir, "#FFD154", "#FFF4B8", t, sideHPhase);
+
+  // 侧边海上下缓慢游动小鱼 #1（偏上海域）
+  const v1Phase = lid * 0.9 + 2.1;
+  const v1Prog = Math.sin(t * 0.25 + v1Phase);
+  const v1Dir = Math.cos(t * 0.25 + v1Phase) >= 0 ? "down" : "up";
+  const v1X = seaMidX + (side === "right" ? 8 : -8) + Math.sin(t * 0.8 + v1Phase) * 6;
+  const v1Y = 260 + v1Prog * 110;
+  drawPixelFish(ctx, v1X, v1Y, v1Dir, "#7CF0E6", "#E8FBFF", t, v1Phase);
+
+  // 侧边海上下缓慢游动小鱼 #2（偏下海域）
+  const v2Phase = lid * 1.3 + 4.2;
+  const v2Prog = Math.sin(t * 0.2 + v2Phase);
+  const v2Dir = Math.cos(t * 0.2 + v2Phase) >= 0 ? "down" : "up";
+  const v2X = seaMidX + (side === "right" ? -6 : 6) + Math.sin(t * 0.7 + v2Phase) * 6;
+  const v2Y = 710 + v2Prog * 120;
+  drawPixelFish(ctx, v2X, v2Y, v2Dir, "#FF758F", "#FFD6DF", t, v2Phase);
+}
+
+/**
+ * 夏季海滩：统一距离场像素阶梯海湾（>=2 列宽 120px+ 整片海 + 自然起伏白浪花线 + 海洋生物）
+ */
+function drawSummerOcean(ctx, state, theme, sprites) {
   const side = state.level.oceanSide;
   if (!side || theme.id !== "summer") return;
   const W = COLS * TILE;
@@ -135,6 +255,9 @@ function drawSummerOcean(ctx, state, theme) {
       ctx.fillRect(x, y, step, step);
     }
   }
+
+  // 海底贝壳/海星/珊瑚与缓慢巡游小鱼
+  drawSummerMarineLife(ctx, state, sprites);
 }
 
 /**
@@ -424,8 +547,8 @@ export function renderGame(ctx, state, uiState, sprites) {
     }
   }
 
-  // 1.5 夏季整片海 + 浪花线
-  drawSummerOcean(ctx, state, theme);
+  // 1.5 夏季整片海 + 浪花线 + 海底生物与游动小鱼
+  drawSummerOcean(ctx, state, theme, sprites);
 
   // 2. 路径层（春关经典暖土砖与清爽春溪；夏关深棕木栈道）
   drawPath(ctx, state, theme);

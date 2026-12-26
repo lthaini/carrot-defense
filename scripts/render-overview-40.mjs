@@ -209,6 +209,22 @@ function renderAll40Levels() {
           else fillRect(sheet, mx + x, my + y, step, step, deep);
         }
       }
+
+      // 同步绘制海域海底生物（贝壳/海星/海草）与像素小鱼点缀
+      const sMinX = level.oceanSide === "right" ? MAP_W - 24 : 5;
+      const marinePts = [
+        { key: "seashell", x: sMinX + 2, y: 42 + ((level.id * 7) % 18) },
+        { key: "starfish", x: sMinX + 8, y: 102 + ((level.id * 9) % 20) },
+        { key: "sea_seaweed", x: sMinX + 3, y: 168 + ((level.id * 11) % 22) },
+      ];
+      for (const mp of marinePts) {
+        const mImg = bgSprites[mp.key];
+        if (mImg) blitScaled(sheet, mImg, mx + mp.x, my + mp.y, 10, 10, 1);
+      }
+      // 像素小鱼（顶部水平鱼 + 侧边深海竖向鱼）
+      fillRect(sheet, mx + 72 + ((level.id * 13) % 30), my + 4, 6, 3, hexToRgba("#FF8A4C"));
+      fillRect(sheet, mx + sMinX + 7, my + 74, 3, 6, hexToRgba("#7CF0E6"));
+      fillRect(sheet, mx + sMinX + 5, my + 206, 3, 6, hexToRgba("#FFD154"));
     }
 
     // 路径砖
