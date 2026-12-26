@@ -866,3 +866,20 @@ body {
   letter-spacing: 1px;
   font-weight: 900;
 }
+
+.px-settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.px-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #362A42;
+  border: 2px solid var(--ink);
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 800;
+}

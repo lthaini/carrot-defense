@@ -181,32 +181,33 @@ function renderAll40Levels() {
 
     const props = [];
     const decorMap = level.decorMap || {};
+    const lm = level.landmark || null;
+    const isLm = (c, r) => lm && c >= lm.c && c < lm.c + lm.w && r >= lm.r && r < lm.r + lm.h;
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         fillRect(sheet, mx + c * TILE, my + r * TILE, TILE, TILE, (r + c) % 2 === 0 ? grassA : grassB);
-        if (level.grid[r][c] === "X") props.push({ c, r, key: decorMap[`${c},${r}`] || "rock" });
+        if (level.grid[r][c] === "X" && !isLm(c, r)) props.push({ c, r, key: decorMap[`${c},${r}`] || "rock" });
       }
     }
 
-    // 夏季无缝起伏海湾
+    // 夏季 >=2 列宽无缝起伏海湾
     if (level.season === "summer" && level.oceanSide) {
       const deep = hexToRgba(theme.oceanDeep), shallow = hexToRgba(theme.oceanShallow), foam = hexToRgba(theme.oceanFoam);
       const step = 2;
-      const seaH = 10 * TILE + 4;
       for (let y = 0; y < MAP_H; y += step) {
         const cy = y + 1;
-        const und = Math.sin(cy * 0.048 + 0.5) * 3.5 + Math.cos(cy * 0.13) * 1.5;
+        const und = Math.sin(cy * 0.045 + 0.5) * 4.5 + Math.cos(cy * 0.12) * 2;
         for (let x = 0; x < MAP_W; x += step) {
           const cx = x + 1;
-          if (cy > 18 && ((level.oceanSide === "right" && cx < MAP_W - 24) || (level.oceanSide === "left" && cx > 24))) continue;
-          const dTop = (9 + Math.sin(cx * 0.06) * 2) - cy;
+          if (cy > 22 && ((level.oceanSide === "right" && cx < MAP_W - 44) || (level.oceanSide === "left" && cx > 44))) continue;
+          const dTop = (12 + Math.sin(cx * 0.05) * 2.5) - cy;
           let dSide = -999;
-          if (level.oceanSide === "right") dSide = cx - (MAP_W - (13 + und));
-          else if (level.oceanSide === "left" && cy < seaH) dSide = (13 + und) - cx;
+          if (level.oceanSide === "right") dSide = cx - (MAP_W - (33 + und));
+          else if (level.oceanSide === "left") dSide = (33 + und) - cx;
           const depth = Math.max(dTop, dSide);
           if (depth <= 0) continue;
-          if (depth <= 1.8) fillRect(sheet, mx + x, my + y, step, step, foam);
-          else if (depth <= 5.5) fillRect(sheet, mx + x, my + y, step, step, shallow);
+          if (depth <= 2) fillRect(sheet, mx + x, my + y, step, step, foam);
+          else if (depth <= 9) fillRect(sheet, mx + x, my + y, step, step, shallow);
           else fillRect(sheet, mx + x, my + y, step, step, deep);
         }
       }
@@ -232,6 +233,15 @@ function renderAll40Levels() {
     const [ec, er] = level.pathTiles[level.pathTiles.length - 1];
     fillRect(sheet, mx + ec * TILE + 5, my + er * TILE + 2, 6, 3, hexToRgba("#6EB34B"));
     fillRect(sheet, mx + ec * TILE + 3, my + er * TILE + 5, 10, 9, hexToRgba("#F28C38"));
+
+    // 2x2 大地标（醒目放大 + 深描边底座）
+    if (lm) {
+      const lx = mx + lm.c * TILE, ly = my + lm.r * TILE, lw = lm.w * TILE, lh = lm.h * TILE;
+      fillRect(sheet, lx + 2, ly + lh - 6, lw - 4, 5, hexToRgba("#1A1624", 130));
+      strokeRect(sheet, lx + 1, ly + 1, lw - 2, lh - 2, INK, 1);
+      const lmImg = bgSprites[lm.key];
+      if (lmImg) blitScaled(sheet, lmImg, lx + 1, ly - 2, lw - 2, lh, 1);
+    }
 
     // 障碍装饰
     props.sort((a, b) => a.r - b.r);

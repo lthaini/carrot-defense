@@ -1,7 +1,7 @@
 /**
  * 纯函数 HUD ViewModel（零 DOM 引用，方便 Web 与微信小游戏共用）
  */
-import { TOWER_ORDER, TOWERS } from "../data/towers.js";
+import { BASE_TOWER_ORDER as TOWER_ORDER, TOWERS } from "../data/towers.js";
 import { PHASE } from "../core/game.js";
 
 export function buildHudViewModel(state, adapter) {

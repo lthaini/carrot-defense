@@ -11,7 +11,7 @@
     <!-- ==================== 1. 游戏开始界面（主菜单） ==================== -->
     <section id="screenHome" class="px-screen px-home-screen">
       <div class="wx-home-safe">
-        <span class="px-ver-badge">v2.1 像素版</span>
+        <button id="homeSettingsBtn" type="button" class="px-btn px-btn-small">设置</button>
         <div class="wx-capsule-guide" title="微信右上角胶囊安全区避让标尺">胶囊区</div>
       </div>
 
@@ -127,12 +127,12 @@
 
       <!-- 底部单手控制栏 + 4塔像素卡栏 -->
       <footer class="bottom-dock">
-        <div class="ctrl-row">
-          <button id="waveBtn" type="button" class="px-btn px-btn-primary">立即开战</button>
-          <button id="speedBtn" type="button" class="px-btn">倍速 1×</button>
-          <button id="pauseBtn" type="button" class="px-btn" aria-pressed="false">暂停</button>
-          <button id="restartBtn" type="button" class="px-btn">重开</button>
-        </div>
+      <div class="ctrl-row">
+        <button id="waveBtn" type="button" class="px-btn px-btn-primary">立即开战</button>
+        <button id="speedBtn" type="button" class="px-btn">倍速 1×</button>
+        <button id="pauseBtn" type="button" class="px-btn" aria-pressed="false">暂停</button>
+        <button id="gameSettingsBtn" type="button" class="px-btn">设置</button>
+      </div>
         <div id="towerCards" class="tower-cards"></div>
       </footer>
 
@@ -152,6 +152,27 @@
         </div>
       </div>
     </section>
+
+    <!-- 全局设置弹窗（主菜单与战斗界面共用，独立音效/音乐双开关） -->
+    <div id="settingsModal" class="px-modal-backdrop" hidden>
+      <div class="px-modal">
+        <div class="px-modal-head">
+          <span>游戏设置</span>
+          <button id="closeSettingsBtn" type="button" class="px-close">×</button>
+        </div>
+        <div class="px-settings-list">
+          <div class="px-setting-row">
+            <span>游戏音效</span>
+            <button id="toggleSoundBtn" type="button" class="px-btn px-btn-primary">开启</button>
+          </div>
+          <div class="px-setting-row">
+            <span>背景音乐</span>
+            <button id="toggleMusicBtn" type="button" class="px-btn px-btn-primary">开启</button>
+          </div>
+          <button id="restartBtn" type="button" class="px-btn px-btn-danger">重开当前关</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="src/platform/web-entry.js"></script>

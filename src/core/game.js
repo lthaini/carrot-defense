@@ -22,6 +22,8 @@ import {
   waveHpMultiplier,
   calcDamage,
   applySlow,
+  applyPoison,
+  applyBurn,
   pickTarget,
   pickChainTargets,
   calcSellValue,
@@ -245,12 +247,13 @@ export function createGame(levelId = 1, { customLevel = null } = {}) {
   }
 
   /**
-   * 局中复活（纯逻辑接口：仅在广告完整看完回调后由平台层调用）
+   * 局中复活（纯逻辑接口：豆丁复核定版限每局 1 次、复活金币上限 150）
    */
   function revive(bonusCoins = 120, restoreLives = 10) {
     if (state.phase !== PHASE.LOST) return { ok: false, reason: "not_lost" };
+    if (state.reviveCount >= 1) return { ok: false, reason: "revive_limit_reached" };
     state.lives = Math.min(state.maxLives, Math.max(1, restoreLives));
-    state.coins += Math.max(0, bonusCoins);
+    state.coins += Math.min(150, Math.max(0, bonusCoins));
     state.enemies.length = 0;
     state.projectiles.length = 0;
     state.spawnQueue.length = 0;
@@ -258,7 +261,6 @@ export function createGame(levelId = 1, { customLevel = null } = {}) {
     state.paused = false;
     state.buildTimer = 4.0;
     state.reviveCount += 1;
-    // 回退当前失败波次以便重打该波
     state.wave = Math.max(0, state.wave - 1);
     state.events.push({ type: "revive", lives: state.lives, coins: state.coins });
     return { ok: true };
@@ -276,6 +278,15 @@ export function createGame(levelId = 1, { customLevel = null } = {}) {
 
     if (opts.slowFactor && opts.slowDuration) {
       applySlow(enemy, opts.slowFactor, opts.slowDuration);
+    }
+    if (opts.poisonDps && opts.poisonDuration) {
+      applyPoison(enemy, opts.poisonDps, opts.poisonDuration, opts.maxStacks || 3);
+    }
+    if (opts.burnDps && opts.burnDuration) {
+      applyBurn(enemy, opts.burnDps, opts.burnDuration);
+    }
+    if (!opts.silentHit) {
+      state.events.push({ type: "hit", enemyId: enemy.id, dmg });
     }
 
     if (enemy.hp <= 0) {
@@ -319,11 +330,21 @@ export function createGame(levelId = 1, { customLevel = null } = {}) {
       dist: 0,
       slowFactor: 1,
       slowTimer: 0,
+      poisonStacks: 0,
+      poisonDpsPerStack: 0,
+      poisonTimer: 0,
+      burnDps: 0,
+      burnTimer: 0,
+      dotCarry: 0,
+      poisonResist: state.level.season === "swamp",
       hitFlash: 0,
       dead: false,
       leaked: false,
       rewarded: false,
     });
+    if (spec.tier === "boss") {
+      state.events.push({ type: "boss_spawn", enemyType: type });
+    }
   }
 
   function stepOnce(dt) {
@@ -369,6 +390,30 @@ export function createGame(levelId = 1, { customLevel = null } = {}) {
           e.slowFactor = 1;
         }
       }
+      // 持续伤害结算（毒叠层 + 燃烧，无视护甲，累积满 1 点立即结算）
+      let dotDps = 0;
+      if (e.poisonTimer > 0 && e.poisonStacks > 0) {
+        dotDps += e.poisonStacks * e.poisonDpsPerStack;
+        e.poisonTimer = Math.max(0, e.poisonTimer - dt);
+        if (e.poisonTimer <= 0) {
+          e.poisonStacks = 0;
+          e.poisonDpsPerStack = 0;
+        }
+      }
+      if (e.burnTimer > 0 && e.burnDps > 0) {
+        dotDps += e.burnDps;
+        e.burnTimer = Math.max(0, e.burnTimer - dt);
+        if (e.burnTimer <= 0) e.burnDps = 0;
+      }
+      if (dotDps > 0) {
+        e.dotCarry += dotDps * dt;
+        if (e.dotCarry >= 1) {
+          const tickDmg = Math.floor(e.dotCarry);
+          e.dotCarry -= tickDmg;
+          hitEnemy(e, tickDmg, { ignoreArmor: true, silentHit: true });
+          if (e.dead) continue;
+        }
+      }
 
       const curPos = samplePath(pathCache, e.dist);
       const terrainMod = !e.flying && curPos.isCreek ? CREEK_SPEED_MOD : 1;
@@ -407,6 +452,7 @@ export function createGame(levelId = 1, { customLevel = null } = {}) {
       t.angle = Math.atan2(target.y - t.y, target.x - t.x);
       t.cooldown = lv.cooldown;
       t.recoil = 1;
+      state.events.push({ type: "fire", towerType: t.type });
 
       if (t.type === "tesla") {
         // 电塔：瞬发连锁电击（支持对空 + 对空加成）
@@ -415,14 +461,14 @@ export function createGame(levelId = 1, { customLevel = null } = {}) {
         let prevY = t.y - 10;
         for (let k = 0; k < chain.length; k++) {
           const victim = chain[k];
-          const falloff = k === 0 ? 1 : Math.pow(0.85, k);
+          const falloff = k === 0 ? 1 : Math.pow(0.7, k);
           hitEnemy(victim, lv.damage * falloff, { airBonus: lv.airBonus, tower: t });
           state.arcs.push({ x1: prevX, y1: prevY, x2: victim.x, y2: victim.y, life: 0.16 });
           prevX = victim.x;
           prevY = victim.y;
         }
       } else {
-        // 箭塔 / 炮塔 / 冰塔：发射弹道
+        // 箭 / 炮 / 冰 / 毒 / 狙击 / 火：发射弹道
         state.projectiles.push({
           id: state.nextId++,
           towerId: t.id,
@@ -438,6 +484,11 @@ export function createGame(levelId = 1, { customLevel = null } = {}) {
           armorPierce: lv.armorPierce || 0,
           slowFactor: lv.slowFactor || 0,
           slowDuration: lv.slowDuration || 0,
+          poisonDps: lv.poisonDps || 0,
+          poisonDuration: lv.poisonDuration || 0,
+          maxStacks: lv.maxStacks || 3,
+          burnDps: lv.burnDps || 0,
+          burnDuration: lv.burnDuration || 0,
           canHitAir: spec.canHitAir,
           done: false,
         });
@@ -473,6 +524,11 @@ export function createGame(levelId = 1, { customLevel = null } = {}) {
                 armorPierce: p.armorPierce,
                 slowFactor: p.slowFactor,
                 slowDuration: p.slowDuration,
+                poisonDps: p.poisonDps,
+                poisonDuration: p.poisonDuration,
+                maxStacks: p.maxStacks,
+                burnDps: p.burnDps,
+                burnDuration: p.burnDuration,
                 tower: ownerTower,
               });
             }
@@ -482,6 +538,11 @@ export function createGame(levelId = 1, { customLevel = null } = {}) {
             armorPierce: p.armorPierce,
             slowFactor: p.slowFactor,
             slowDuration: p.slowDuration,
+            poisonDps: p.poisonDps,
+            poisonDuration: p.poisonDuration,
+            maxStacks: p.maxStacks,
+            burnDps: p.burnDps,
+            burnDuration: p.burnDuration,
             tower: ownerTower,
           });
         }

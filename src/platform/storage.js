@@ -11,6 +11,8 @@ export function createDefaultSave() {
     unlockedLevelIds: Array.from({ length: 40 }, (_, i) => i + 1), // 全 40 关开放试玩
     levelStars: {}, // { [levelId]: number (0..6) }
     lastLevelId: 1,
+    soundEnabled: true, // 默认开启音效
+    musicEnabled: true, // 默认开启背景音乐
   };
 }
 
@@ -36,6 +38,8 @@ export function sanitizeSave(raw) {
     unlockedLevelIds: fallback.unlockedLevelIds.slice(),
     levelStars,
     lastLevelId,
+    soundEnabled: typeof raw.soundEnabled === "boolean" ? raw.soundEnabled : true,
+    musicEnabled: typeof raw.musicEnabled === "boolean" ? raw.musicEnabled : true,
   };
 }
 

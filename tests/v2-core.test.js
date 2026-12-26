@@ -5,7 +5,8 @@ import { TOWERS } from "../src/data/towers.js";
 import { ENEMIES } from "../src/data/enemies.js";
 import { LEVELS_GREYBOX6 } from "../src/data/levels/greybox6.js";
 import { validateGameData } from "../src/data/schema.js";
-import { loadSave, recordLevelStars, createDefaultSave } from "../src/platform/storage.js";
+import { loadSave, writeSave, recordLevelStars, createDefaultSave } from "../src/platform/storage.js";
+import { applyPoison } from "../src/core/rules.js";
 import { createPlatformAdapter } from "../src/platform/adapter.js";
 import { buildHudViewModel } from "../src/ui/hudvm.js";
 
@@ -21,12 +22,26 @@ test("数据表全量校验：6关灰盒合法，坏数据被直接拦截", () =
   assert.ok(badRes.errors.length > 0);
 });
 
+function findBuildSpotsNear(game, pt, count = 2) {
+  const spots = [];
+  for (let r = 0; r < game.state.rows; r++) {
+    for (let c = 0; c < game.state.cols; c++) {
+      if (!game.canBuildAt(c, r)) continue;
+      const d = Math.hypot(c * 60 + 30 - pt.x, r * 60 + 30 - pt.y);
+      if (d <= 145) spots.push({ c, r, d });
+    }
+  }
+  spots.sort((a, b) => a.d - b.d);
+  return spots.slice(0, count);
+}
+
 test("Bug-01 修复：击杀当帧立即 dead=true 并发钱，同帧不鞭尸", () => {
   const g = createGame(10);
   const startCoins = g.state.coins;
-  // 建 1 座电塔（瞬发）与 1 座箭塔（弹道）覆盖起点附近
-  const r1 = g.buildTower("tesla", 2, 2);
-  const r2 = g.buildTower("arrow", 3, 2);
+  const startPt = g.state.pathCache.pts[1];
+  const [s1, s2] = findBuildSpotsNear(g, startPt, 2);
+  const r1 = g.buildTower("tesla", s1.c, s1.r);
+  const r2 = g.buildTower("arrow", s2.c, s2.r);
   assert.equal(r1.ok, true);
   assert.equal(r2.ok, true);
   const coinsAfterBuild = g.state.coins;
@@ -36,7 +51,6 @@ test("Bug-01 修复：击杀当帧立即 dead=true 并发钱，同帧不鞭尸",
   g.state.phase = PHASE.WAVE;
   g.state.wave = 1;
   g.state.spawnQueue.push({ time: 99, type: "slime", hpMult: 1 });
-  const startPt = g.state.pathCache.pts[1];
   g.state.enemies.push({
     id: 999,
     type: "slime",
@@ -69,12 +83,13 @@ test("Bug-01 修复：击杀当帧立即 dead=true 并发钱，同帧不鞭尸",
 
 test("对空过滤：炮塔与冰塔不打飞行海鸥，箭塔与电塔可打空", () => {
   const g = createGame(15);
-  assert.equal(g.buildTower("cannon", 3, 2).ok, true);
-  assert.equal(g.buildTower("ice", 3, 3).ok, true);
+  const pt = g.state.pathCache.pts[2];
+  const [s1, s2, s3] = findBuildSpotsNear(g, pt, 3);
+  assert.equal(g.buildTower("cannon", s1.c, s1.r).ok, true);
+  assert.equal(g.buildTower("ice", s2.c, s2.r).ok, true);
 
   g.state.phase = PHASE.WAVE;
   g.state.wave = 1;
-  const pt = g.state.pathCache.pts[2];
   g.state.enemies.push({
     id: 888,
     type: "seagull",
@@ -103,7 +118,7 @@ test("对空过滤：炮塔与冰塔不打飞行海鸥，箭塔与电塔可打�
   assert.equal(g.state.enemies[0].slowTimer, 0, "冰塔不得减速飞行海鸥");
 
   // 补建电塔后立即命中
-  assert.equal(g.buildTower("tesla", 3, 1).ok, true);
+  assert.equal(g.buildTower("tesla", s3.c, s3.r).ok, true);
   g.stepOnce(FIXED_DT);
   assert.ok(g.state.enemies[0].hp < 100, "电塔必须能命中飞行海鸥");
 });
@@ -164,13 +179,14 @@ test("1x 与 2x 倍速逐比特确定性一致", () => {
 
 test("卖塔可原地重建且金币绝不为负", () => {
   const g = createGame(1);
-  const b1 = g.buildTower("arrow", 3, 3);
+  const [sp] = findBuildSpotsNear(g, g.state.pathCache.pts[1], 1);
+  const b1 = g.buildTower("arrow", sp.c, sp.r);
   assert.equal(b1.ok, true);
-  assert.equal(g.canBuildAt(3, 3), false);
+  assert.equal(g.canBuildAt(sp.c, sp.r), false);
   const s = g.sellTower(b1.tower.id);
   assert.equal(s.ok, true);
-  assert.equal(g.canBuildAt(3, 3), true, "拆除后原格应立即可重建");
-  const b2 = g.buildTower("arrow", 3, 3);
+  assert.equal(g.canBuildAt(sp.c, sp.r), true, "拆除后原格应立即可重建");
+  const b2 = g.buildTower("arrow", sp.c, sp.r);
   assert.equal(b2.ok, true);
   assert.ok(g.state.coins >= 0);
 });
@@ -204,4 +220,49 @@ test("异常路径：损坏存档自动回退、星级只取最高、空广告ID
   });
   const adRes = await failAdapter.showRewardedAd("revive");
   assert.equal(adRes.rewarded, false);
+});
+
+test("豆丁复核断言：毒叠层上限3层、狙击满级DPS<=120、复活限1次且金币<=150、音频开关持久化", () => {
+  // 1. 毒叠层最多 3 层，第 4 次施加不超 3 层，沼泽毒抗减半
+  const e = { flying: false, poisonResist: false, poisonStacks: 0, poisonDpsPerStack: 0, poisonTimer: 0 };
+  for (let i = 0; i < 5; i++) applyPoison(e, 14, 4.0, 3);
+  assert.equal(e.poisonStacks, 3, "毒伤叠层不得超过 3 层");
+  assert.equal(e.poisonDpsPerStack, 14);
+
+  const eRes = { flying: false, poisonResist: true, poisonStacks: 0, poisonDpsPerStack: 0, poisonTimer: 0 };
+  applyPoison(eRes, 14, 4.0, 3);
+  assert.equal(eRes.poisonDpsPerStack, 7, "沼泽毒抗怪毒伤应减半");
+
+  // 2. 狙击满级 DPS 控制在 110-120 区间
+  const sniperLv3 = TOWERS.sniper.levels[2];
+  const sniperDps = sniperLv3.damage / sniperLv3.cooldown;
+  assert.ok(sniperDps >= 110 && sniperDps <= 120, `狙击满级 DPS(${sniperDps.toFixed(1)}) 应在 110-120`);
+
+  // 3. 复活每局限 1 次、复活金币上限 150
+  const g = createGame(10);
+  g.state.phase = PHASE.LOST;
+  const beforeCoins = g.state.coins;
+  assert.equal(g.revive(999, 10).ok, true);
+  assert.equal(g.state.coins, beforeCoins + 150, "复活金币上限应钳制在 150");
+  g.state.phase = PHASE.LOST;
+  assert.equal(g.revive(100, 10).ok, false, "每局最多复活 1 次");
+
+  // 4. 音频双开关存档持久化
+  const mem = {};
+  const mockStore = { getItem: (k) => mem[k] || null, setItem: (k, v) => { mem[k] = v; } };
+  const s = createDefaultSave();
+  s.soundEnabled = false;
+  s.musicEnabled = true;
+  writeSave(mockStore, s);
+  const loaded = loadSave(mockStore).save;
+  assert.equal(loaded.soundEnabled, false);
+  assert.equal(loaded.musicEnabled, true);
+
+  // 5. 全 40 关每关具备 2x2 大地标且障碍密度 <= 15%
+  assert.equal(LEVELS_GREYBOX6.length, 40, "应包含全部 40 关");
+  for (const lv of LEVELS_GREYBOX6) {
+    assert.ok(lv.landmark && lv.landmark.w === 2 && lv.landmark.h === 2, `关卡 ${lv.id} 缺少 2x2 大地标`);
+    const xCount = lv.grid.join("").split("").filter((ch) => ch === "X").length;
+    assert.ok(xCount <= 24, `关卡 ${lv.id} 障碍格(${xCount})超过 15% 密度上限`);
+  }
 });

@@ -8,6 +8,7 @@ import { buildHudViewModel } from "../ui/hudvm.js";
 import { renderGame, loadPixelSprites } from "../render/render.js";
 import { loadSave, writeSave, recordLevelStars, getTotalStars } from "../platform/storage.js";
 import { createPlatformAdapter } from "../platform/adapter.js";
+import { createAudioEngine } from "../platform/audio.js";
 import { calcSellValue } from "../core/rules.js";
 
 const $ = (id) => document.getElementById(id);
@@ -19,6 +20,10 @@ const adapter = createPlatformAdapter({
 
 const { save } = loadSave(window.localStorage);
 const sprites = loadPixelSprites();
+const audio = createAudioEngine({
+  soundEnabled: save.soundEnabled,
+  musicEnabled: save.musicEnabled,
+});
 
 let currentScreen = "home"; // "home" | "levels" | "game"
 let game = createGame(save.lastLevelId || 1);
@@ -147,11 +152,33 @@ function syncLevelTip() {
   }
 }
 
+function syncSettingsUi() {
+  const sBtn = $("toggleSoundBtn");
+  const mBtn = $("toggleMusicBtn");
+  if (sBtn) {
+    sBtn.textContent = save.soundEnabled ? "开启" : "关闭";
+    sBtn.className = save.soundEnabled ? "px-btn px-btn-primary" : "px-btn";
+  }
+  if (mBtn) {
+    mBtn.textContent = save.musicEnabled ? "开启" : "关闭";
+    mBtn.className = save.musicEnabled ? "px-btn px-btn-primary" : "px-btn";
+  }
+}
+
+function openSettings() {
+  syncSettingsUi();
+  $("restartBtn").hidden = currentScreen !== "game";
+  $("settingsModal").hidden = false;
+}
+
 function startLevel(levelId) {
   game = createGame(levelId);
   save.lastLevelId = game.state.levelId;
   writeSave(window.localStorage, save);
+  audio.setTheme(game.state.level.season);
+  audio.unlock();
   $("resultModal").hidden = true;
+  $("settingsModal").hidden = true;
   clearSelection();
   showScreen("game");
   showToast(`已进入 ${game.state.level.name}`);
@@ -292,9 +319,22 @@ function getTileFromEvent(e) {
   return { c: Math.floor(x / TILE), r: Math.floor(y / TILE) };
 }
 
-// ===== 主菜单 & 选关按钮事件 =====
-$("homeStartBtn").addEventListener("click", () => startLevel(save.lastLevelId || 1));
-$("homeLevelsBtn").addEventListener("click", () => showScreen("levels"));
+// ===== 主菜单、设置 & 选关按钮事件 =====
+$("homeStartBtn").addEventListener("click", () => { audio.unlock(); startLevel(save.lastLevelId || 1); });
+$("homeLevelsBtn").addEventListener("click", () => { audio.unlock(); showScreen("levels"); });
+$("homeSettingsBtn").addEventListener("click", openSettings);
+$("gameSettingsBtn").addEventListener("click", openSettings);
+$("closeSettingsBtn").addEventListener("click", () => { $("settingsModal").hidden = true; });
+$("toggleSoundBtn").addEventListener("click", () => {
+  save.soundEnabled = audio.setSoundEnabled(!save.soundEnabled);
+  writeSave(window.localStorage, save);
+  syncSettingsUi();
+});
+$("toggleMusicBtn").addEventListener("click", () => {
+  save.musicEnabled = audio.setMusicEnabled(!save.musicEnabled);
+  writeSave(window.localStorage, save);
+  syncSettingsUi();
+});
 $("levelsBackHomeBtn").addEventListener("click", () => showScreen("home"));
 $("levelBtn").addEventListener("click", () => showScreen("levels"));
 $("resultLevelsBtn").addEventListener("click", () => {
@@ -455,6 +495,9 @@ function loop(now) {
       syncHud();
       if (uiState.selectedTowerId !== null) syncInspect();
       for (const ev of events) {
+        if (ev.type === "fire" || ev.type === "hit" || ev.type === "kill" || ev.type === "leak" || ev.type === "boss_spawn" || ev.type === "won") {
+          audio.playSfx(ev.type, ev);
+        }
         if (ev.type === "won") showResultModal(true);
         if (ev.type === "lost") showResultModal(false);
       }

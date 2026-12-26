@@ -90,7 +90,7 @@ function drawPixelRect(ctx, x, y, w, h, fill, outline = null) {
 }
 
 /**
- * 夏季海滩：统一距离场像素阶梯海湾（顶边与侧边拐角无缝融合为纯净双色海 + 海岸白浪花线）
+ * 夏季海滩：统一距离场像素阶梯海湾（>=2 列宽 120px+ 整片海 + 自然起伏白浪花线）
  */
 function drawSummerOcean(ctx, state, theme) {
   const side = state.level.oceanSide;
@@ -99,36 +99,35 @@ function drawSummerOcean(ctx, state, theme) {
   const H = ROWS * TILE;
   const waveFrame = Math.floor(state.time * 2.5) % 2;
   const step = 6;
-  const seaH = 10 * TILE + 6;
 
   for (let y = 0; y < H; y += step) {
     const cy = y + step / 2;
-    const undSide = Math.sin(cy * 0.013 + 0.5) * 12 + Math.cos(cy * 0.036) * 5;
+    const undSide = Math.sin(cy * 0.012 + 0.5) * 16 + Math.cos(cy * 0.032) * 7;
     for (let x = 0; x < W; x += step) {
       const cx = x + step / 2;
-      // 仅在顶边或侧边附近计算，节省像素循环
-      if (cy > 60 && ((side === "right" && cx < W - 84) || (side === "left" && cx > 84))) continue;
+      // 仅在顶边或 >=2 列海域附近计算
+      if (cy > 80 && ((side === "right" && cx < W - 160) || (side === "left" && cx > 160))) continue;
 
-      const topBound = 32 + Math.sin(cx * 0.016) * 7 + Math.sin(cx * 0.042 + 0.8) * 3;
+      const topBound = 46 + Math.sin(cx * 0.015) * 9 + Math.sin(cx * 0.04 + 0.8) * 4;
       const dTop = topBound - cy;
 
       let dSide = -999;
       if (side === "right") {
-        const rightBound = W - (48 + undSide);
+        // 至少 2 列宽（120px 左右自然起伏）
+        const rightBound = W - (124 + undSide);
         dSide = cx - rightBound;
-      } else if (side === "left" && cy < seaH) {
-        const taper = cy > seaH - 42 ? ((seaH - cy) / 42) * 18 - 18 : 0;
-        const leftBound = 46 + undSide + taper;
+      } else if (side === "left") {
+        const leftBound = 124 + undSide;
         dSide = leftBound - cx;
       }
 
       const depth = Math.max(dTop, dSide);
       if (depth <= 0) continue;
 
-      if (depth <= 5) {
+      if (depth <= 6) {
         const phase = (Math.floor((x + y) / step) + waveFrame) % 3;
         ctx.fillStyle = phase !== 0 ? theme.oceanFoam : theme.oceanShallow;
-      } else if (depth <= 18) {
+      } else if (depth <= 34) {
         ctx.fillStyle = theme.oceanShallow;
       } else {
         ctx.fillStyle = theme.oceanDeep;
@@ -211,6 +210,31 @@ function drawGroundAccent(ctx, c, r, levelId, season) {
 /**
  * 绘制不可建占位大件障碍（统一深描边基底 + 底部深投影，与可建空地一眼区分）
  */
+/**
+ * 绘制 2x2 大地标（占 4 格，手机尺寸一眼可辨，深描边底座 + 底部厚重投影）
+ */
+function drawLandmark(ctx, lm, theme, sprites) {
+  if (!lm) return;
+  const x = lm.c * TILE;
+  const y = lm.r * TILE;
+  const w = lm.w * TILE;
+  const h = lm.h * TILE;
+
+  // 2x2 深描边不可建底座与投影
+  ctx.fillStyle = "rgba(26, 22, 36, 0.48)";
+  ctx.fillRect(x + 8, y + h - 22, w - 16, 16);
+  ctx.strokeStyle = "#1A1624";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x + 4, y + 4, w - 8, h - 8);
+
+  const img = sprites[`bg_${lm.key}`];
+  if (img && img.complete && img.naturalWidth > 0) {
+    ctx.drawImage(img, x + 2, y - 8, w - 4, h + 4);
+  } else {
+    drawPixelRect(ctx, x + 12, y + 12, w - 24, h - 24, theme.blockedColor, "#1A1624");
+  }
+}
+
 function drawBlockedProp(ctx, c, r, decorKey, theme, sprites) {
   const cx = c * TILE + TILE / 2;
   const cy = r * TILE + TILE / 2;
@@ -397,12 +421,13 @@ export function renderGame(ctx, state, uiState, sprites) {
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, width, height);
 
-  // 记录已建塔的格子，建塔后自动隐藏该格的小蘑菇/小草微装饰
   const occupiedSet = new Set(state.towers.map((t) => `${t.c},${t.r}`));
   const blockedProps = [];
   const decorMap = state.level.decorMap || {};
+  const lm = state.level.landmark || null;
+  const isLandmarkCell = (c, r) => lm && c >= lm.c && c < lm.c + lm.w && r >= lm.r && r < lm.r + lm.h;
 
-  // 1. 像素棋盘草地 / 沙地底砖 + 轻量微装饰
+  // 1. 像素棋盘草地 / 沙地底砖 + 主题特征微纹（山地苔绿/沼泽毒紫点缀）
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       ctx.fillStyle = (r + c) % 2 === 0 ? theme.grassA : theme.grassB;
@@ -413,15 +438,26 @@ export function renderGame(ctx, state, uiState, sprites) {
 
       const ch = state.level.grid[r][c];
       if (ch === "X") {
-        const defaultDecor = theme.id === "spring" ? "tulip" : "rock";
-        blockedProps.push({
-          c,
-          r,
-          y: r * TILE + TILE / 2,
-          decorKey: decorMap[`${c},${r}`] || defaultDecor,
-        });
+        if (!isLandmarkCell(c, r)) {
+          const defaultDecor = theme.id === "spring" ? "tulip" : "rock";
+          blockedProps.push({
+            c,
+            r,
+            y: r * TILE + TILE / 2,
+            decorKey: decorMap[`${c},${r}`] || defaultDecor,
+          });
+        }
       } else if (ch === "." && !occupiedSet.has(`${c},${r}`)) {
         drawGroundAccent(ctx, c, r, state.levelId, state.level.season);
+        // 山地苔绿石点 / 沼泽毒紫菌斑，拉开两主题质感
+        const h2 = ((c * 41 + r * 89 + state.levelId * 17) >>> 0) % 13;
+        if (theme.mossAccent && h2 === 0) {
+          ctx.fillStyle = theme.mossAccent;
+          ctx.fillRect(c * TILE + 10, r * TILE + 40, 8, 5);
+        } else if (theme.poisonAccent && h2 === 0) {
+          ctx.fillStyle = theme.poisonAccent;
+          ctx.fillRect(c * TILE + 12, r * TILE + 38, 6, 6);
+        }
       }
     }
   }
@@ -458,15 +494,18 @@ export function renderGame(ctx, state, uiState, sprites) {
     }
   }
 
-  // 4. 场景大件装饰（树/灯塔/花丛）、塔与敌人按 Y 轴混合排序（3/4 俯视自然遮挡）
+  // 4. 场景 2x2 大地标、单格障碍、塔与敌人按 Y 轴混合排序
   const drawables = [];
+  if (lm) drawables.push({ kind: "landmark", y: (lm.r + lm.h - 0.5) * TILE, item: lm });
   for (const p of blockedProps) drawables.push({ kind: "prop", y: p.y, item: p });
   for (const t of state.towers) drawables.push({ kind: "tower", y: t.y, item: t });
   for (const e of state.enemies) drawables.push({ kind: "enemy", y: e.y + (e.flying ? 30 : 0), item: e });
   drawables.sort((a, b) => a.y - b.y);
 
   for (const d of drawables) {
-    if (d.kind === "prop") {
+    if (d.kind === "landmark") {
+      drawLandmark(ctx, d.item, theme, sprites);
+    } else if (d.kind === "prop") {
       drawBlockedProp(ctx, d.item.c, d.item.r, d.item.decorKey, theme, sprites);
     } else if (d.kind === "tower") {
       drawTower(ctx, d.item, sprites, d.item.id === uiState.selectedTowerId);
