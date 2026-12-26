@@ -67,49 +67,8 @@ function buildLevelGeometry(waypoints, { creekTiles = [], blockedTiles = [], lan
     return false;
   };
 
-  // 1. 优先在合法空地上自动寻找最佳 2x2 大地标位置（先严格切比雪夫>1，若无则允许对角不相邻即曼哈顿>1）
-  const isOrthNearPath = (c, r) => {
-    for (let i = 0; i < pathTiles.length; i++) {
-      const [pc, pr] = pathTiles[i];
-      if (Math.abs(c - pc) + Math.abs(r - pr) <= 1) return true;
-    }
-    return false;
-  };
-  let landmark = null;
-  if (landmarkKey) {
-    const tryFind = (nearCheck) => {
-      let bestSpot = null;
-      let bestScore = -1;
-      for (let r = 0; r < ROWS - 1; r++) {
-        for (let c = 0; c < COLS - 1; c++) {
-          const cells = [[c, r], [c + 1, r], [c, r + 1], [c + 1, r + 1]];
-          const valid = cells.every(
-            ([cc, rr]) => gridArr[rr][cc] === "." && !nearCheck(cc, rr) && !isInOcean(cc, rr)
-          );
-          if (!valid) continue;
-          const distCenter = Math.hypot(c + 0.5 - 4.5, r + 0.5 - 7.5);
-          const score = 20 - distCenter;
-          if (score > bestScore) {
-            bestScore = score;
-            bestSpot = { c, r, w: 2, h: 2, key: landmarkKey };
-          }
-        }
-      }
-      return bestSpot;
-    };
-    const found = tryFind(isNearPath) || tryFind(isOrthNearPath);
-    if (found) {
-      landmark = found;
-      for (let dr = 0; dr < 2; dr++) {
-        for (let dc = 0; dc < 2; dc++) {
-          gridArr[found.r + dr][found.c + dc] = "X";
-        }
-      }
-    }
-  }
-
-  // 2. 放置其余单格障碍（上限保证总 X 格 <= 18，即密度 <= 11.3% < 15%）
-  let xCount = landmark ? 4 : 0;
+  // 所有装饰品统一占 1 格（不设 2x2 多格占位，距路径 >1 格，总障碍格 <= 14）
+  let xCount = 0;
   for (const [c, r] of blockedTiles) {
     if (xCount >= 14) break;
     if (gridArr[r] && gridArr[r][c] === "." && !isNearPath(c, r) && !isInOcean(c, r)) {
@@ -121,7 +80,7 @@ function buildLevelGeometry(waypoints, { creekTiles = [], blockedTiles = [], lan
   return {
     pathTiles,
     grid: gridArr.map((row) => row.join("")),
-    landmark,
+    landmark: null,
     oceanSide,
   };
 }
@@ -308,10 +267,11 @@ function buildAutoGeo(templateKey, season, seed, { mirror = false, oceanSide = n
     const key = `${c},${r}`;
     if (decorMap[key]) continue;
     picked.push([c, r]);
-    decorMap[key] = pool[(picked.length - 1 + seed) % pool.length];
+    // 首位放置该关主题代表性装饰（占 1 格），其余轮询主题装饰池
+    decorMap[key] = picked.length === 1 && lmKey ? lmKey : pool[(picked.length - 1 + seed) % pool.length];
   }
 
-  const geo = buildLevelGeometry(waypoints, { creekTiles, blockedTiles: picked, landmarkKey: lmKey, oceanSide });
+  const geo = buildLevelGeometry(waypoints, { creekTiles, blockedTiles: picked, oceanSide });
   geo.decorMap = decorMap;
   return geo;
 }

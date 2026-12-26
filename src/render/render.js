@@ -208,33 +208,8 @@ function drawGroundAccent(ctx, c, r, levelId, season) {
 }
 
 /**
- * 绘制不可建占位大件障碍（统一深描边基底 + 底部深投影，与可建空地一眼区分）
+ * 绘制单格不可建障碍装饰（严格限制在单格 TILE×TILE 内，绝不跨格越界）
  */
-/**
- * 绘制 2x2 大地标（占 4 格，手机尺寸一眼可辨，深描边底座 + 底部厚重投影）
- */
-function drawLandmark(ctx, lm, theme, sprites) {
-  if (!lm) return;
-  const x = lm.c * TILE;
-  const y = lm.r * TILE;
-  const w = lm.w * TILE;
-  const h = lm.h * TILE;
-
-  // 2x2 深描边不可建底座与投影
-  ctx.fillStyle = "rgba(26, 22, 36, 0.48)";
-  ctx.fillRect(x + 8, y + h - 22, w - 16, 16);
-  ctx.strokeStyle = "#1A1624";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(x + 4, y + 4, w - 8, h - 8);
-
-  const img = sprites[`bg_${lm.key}`];
-  if (img && img.complete && img.naturalWidth > 0) {
-    ctx.drawImage(img, x + 2, y - 8, w - 4, h + 4);
-  } else {
-    drawPixelRect(ctx, x + 12, y + 12, w - 24, h - 24, theme.blockedColor, "#1A1624");
-  }
-}
-
 function drawBlockedProp(ctx, c, r, decorKey, theme, sprites) {
   const cx = c * TILE + TILE / 2;
   const cy = r * TILE + TILE / 2;
@@ -250,28 +225,19 @@ function drawBlockedProp(ctx, c, r, decorKey, theme, sprites) {
     return;
   }
 
-  // 统一不可建障碍标识：底部深墨投影 + 深描边影盘
+  // 统一单格不可建障碍标识：底部深墨投影 + 单格深描边框
   ctx.fillStyle = "rgba(26, 22, 36, 0.45)";
-  ctx.fillRect(Math.round(cx - 22), Math.round(cy + 12), 44, 10);
+  ctx.fillRect(Math.round(cx - 20), Math.round(cy + 14), 40, 8);
   ctx.strokeStyle = "#1A1624";
   ctx.lineWidth = 2;
-  ctx.strokeRect(Math.round(c * TILE + 4), Math.round(r * TILE + 4), TILE - 8, TILE - 8);
+  ctx.strokeRect(Math.round(c * TILE + 3), Math.round(r * TILE + 3), TILE - 6, TILE - 6);
 
   if (img && img.complete && img.naturalWidth > 0) {
-    const isTall =
-      decorKey === "cherrytree" ||
-      decorKey === "coconuttree" ||
-      decorKey === "lighthouse" ||
-      decorKey === "pinetree" ||
-      decorKey === "firtree" ||
-      decorKey === "swamp_deadtree" ||
-      decorKey === "lava_volcano" ||
-      decorKey === "sea_shipwreck";
-    const drawW = isTall ? 72 : 52;
-    const drawH = isTall ? 72 : 52;
-    const dx = Math.round(cx - drawW / 2);
-    const dy = Math.round(cy + 22 - drawH);
-    ctx.drawImage(img, dx, dy, drawW, drawH);
+    // 统一单格内绘制尺寸（<= TILE - 8 = 52px），严丝合缝只占 1 格
+    const drawSize = TILE - 8;
+    const dx = Math.round(c * TILE + 4);
+    const dy = Math.round(r * TILE + 4);
+    ctx.drawImage(img, dx, dy, drawSize, drawSize);
     return;
   }
 
@@ -424,8 +390,6 @@ export function renderGame(ctx, state, uiState, sprites) {
   const occupiedSet = new Set(state.towers.map((t) => `${t.c},${t.r}`));
   const blockedProps = [];
   const decorMap = state.level.decorMap || {};
-  const lm = state.level.landmark || null;
-  const isLandmarkCell = (c, r) => lm && c >= lm.c && c < lm.c + lm.w && r >= lm.r && r < lm.r + lm.h;
 
   // 1. 像素棋盘草地 / 沙地底砖 + 主题特征微纹（山地苔绿/沼泽毒紫点缀）
   for (let r = 0; r < ROWS; r++) {
@@ -438,15 +402,13 @@ export function renderGame(ctx, state, uiState, sprites) {
 
       const ch = state.level.grid[r][c];
       if (ch === "X") {
-        if (!isLandmarkCell(c, r)) {
-          const defaultDecor = theme.id === "spring" ? "tulip" : "rock";
-          blockedProps.push({
-            c,
-            r,
-            y: r * TILE + TILE / 2,
-            decorKey: decorMap[`${c},${r}`] || defaultDecor,
-          });
-        }
+        const defaultDecor = theme.id === "spring" ? "tulip" : "rock";
+        blockedProps.push({
+          c,
+          r,
+          y: r * TILE + TILE / 2,
+          decorKey: decorMap[`${c},${r}`] || defaultDecor,
+        });
       } else if (ch === "." && !occupiedSet.has(`${c},${r}`)) {
         drawGroundAccent(ctx, c, r, state.levelId, state.level.season);
         // 山地苔绿石点 / 沼泽毒紫菌斑，拉开两主题质感
@@ -494,18 +456,15 @@ export function renderGame(ctx, state, uiState, sprites) {
     }
   }
 
-  // 4. 场景 2x2 大地标、单格障碍、塔与敌人按 Y 轴混合排序
+  // 4. 场景单格障碍、塔与敌人按 Y 轴混合排序
   const drawables = [];
-  if (lm) drawables.push({ kind: "landmark", y: (lm.r + lm.h - 0.5) * TILE, item: lm });
   for (const p of blockedProps) drawables.push({ kind: "prop", y: p.y, item: p });
   for (const t of state.towers) drawables.push({ kind: "tower", y: t.y, item: t });
   for (const e of state.enemies) drawables.push({ kind: "enemy", y: e.y + (e.flying ? 30 : 0), item: e });
   drawables.sort((a, b) => a.y - b.y);
 
   for (const d of drawables) {
-    if (d.kind === "landmark") {
-      drawLandmark(ctx, d.item, theme, sprites);
-    } else if (d.kind === "prop") {
+    if (d.kind === "prop") {
       drawBlockedProp(ctx, d.item.c, d.item.r, d.item.decorKey, theme, sprites);
     } else if (d.kind === "tower") {
       drawTower(ctx, d.item, sprites, d.item.id === uiState.selectedTowerId);

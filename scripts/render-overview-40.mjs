@@ -181,12 +181,10 @@ function renderAll40Levels() {
 
     const props = [];
     const decorMap = level.decorMap || {};
-    const lm = level.landmark || null;
-    const isLm = (c, r) => lm && c >= lm.c && c < lm.c + lm.w && r >= lm.r && r < lm.r + lm.h;
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         fillRect(sheet, mx + c * TILE, my + r * TILE, TILE, TILE, (r + c) % 2 === 0 ? grassA : grassB);
-        if (level.grid[r][c] === "X" && !isLm(c, r)) props.push({ c, r, key: decorMap[`${c},${r}`] || "rock" });
+        if (level.grid[r][c] === "X") props.push({ c, r, key: decorMap[`${c},${r}`] || "rock" });
       }
     }
 
@@ -234,16 +232,7 @@ function renderAll40Levels() {
     fillRect(sheet, mx + ec * TILE + 5, my + er * TILE + 2, 6, 3, hexToRgba("#6EB34B"));
     fillRect(sheet, mx + ec * TILE + 3, my + er * TILE + 5, 10, 9, hexToRgba("#F28C38"));
 
-    // 2x2 大地标（醒目放大 + 深描边底座）
-    if (lm) {
-      const lx = mx + lm.c * TILE, ly = my + lm.r * TILE, lw = lm.w * TILE, lh = lm.h * TILE;
-      fillRect(sheet, lx + 2, ly + lh - 6, lw - 4, 5, hexToRgba("#1A1624", 130));
-      strokeRect(sheet, lx + 1, ly + 1, lw - 2, lh - 2, INK, 1);
-      const lmImg = bgSprites[lm.key];
-      if (lmImg) blitScaled(sheet, lmImg, lx + 1, ly - 2, lw - 2, lh, 1);
-    }
-
-    // 障碍装饰
+    // 单格障碍装饰（所有装饰品统一占 1 格）
     props.sort((a, b) => a.r - b.r);
     for (const p of props) {
       const tx = mx + p.c * TILE, ty = my + p.r * TILE;

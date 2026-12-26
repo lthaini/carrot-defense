@@ -258,10 +258,10 @@ test("豆丁复核断言：毒叠层上限3层、狙击满级DPS<=120、复活�
   assert.equal(loaded.soundEnabled, false);
   assert.equal(loaded.musicEnabled, true);
 
-  // 5. 全 40 关每关具备 2x2 大地标且障碍密度 <= 15%
+  // 5. 全 40 关所有装饰品统一占用 1 格（无多格地标）且障碍密度 <= 15%
   assert.equal(LEVELS_GREYBOX6.length, 40, "应包含全部 40 关");
   for (const lv of LEVELS_GREYBOX6) {
-    assert.ok(lv.landmark && lv.landmark.w === 2 && lv.landmark.h === 2, `关卡 ${lv.id} 缺少 2x2 大地标`);
+    assert.equal(lv.landmark, null, `关卡 ${lv.id} 不应包含多格地标，所有装饰品必须只占 1 格`);
     const xCount = lv.grid.join("").split("").filter((ch) => ch === "X").length;
     assert.ok(xCount <= 24, `关卡 ${lv.id} 障碍格(${xCount})超过 15% 密度上限`);
   }
