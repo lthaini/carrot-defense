@@ -84,13 +84,12 @@ export const SEASON_THEMES = {
     grassA: "#E2C374", // 还原图3暖金沙滩色
     grassB: "#D6B564",
     grassGrid: "#B89348",
-    roadEdge: "#3E2414",
-    roadFill: "#8F5A32", // 深棕木栈道，与暖金沙滩保持强对比
-    roadDetail: "#5C351B",
+    roadEdge: "#9E703B", // 恢复最开始的路沿配色
+    roadFill: "#C79658", // 恢复最开始的路面配色
+    roadDetail: "#9E703B",
     creekFill: "#3B97C9",
     creekHighlight: "#E8FAFF",
-    oceanDeep: "#144B78",
-    oceanMid: "#2176AD",
+    oceanDeep: "#1E6DA3",
     oceanShallow: "#4CB3DB",
     oceanFoam: "#F4FCFF",
     blockedColor: "#5C687A",

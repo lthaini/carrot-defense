@@ -187,121 +187,73 @@ function renderLevelInto(level, ox, oy) {
     }
   }
 
-  // 1.5 夏关自然起伏像素大海 + 白浪花线
+  // 1.5 夏关统一距离场自然起伏纯色海湾（拐角 100% 无缝融合）
   if (level.season === "summer" && level.oceanSide) {
     const deep = hexToRgba(theme.oceanDeep);
-    const mid = hexToRgba(theme.oceanMid);
     const shallow = hexToRgba(theme.oceanShallow);
     const foam = hexToRgba(theme.oceanFoam);
-    const step = 4;
+    const step = 3;
+    const seaH = 10 * TILE + 6;
 
-    // 顶边自然起伏海湾带
-    for (let x = 0; x < MAP_W; x += step) {
-      const und = Math.round(Math.sin(x * 0.03) * 5 + Math.sin(x * 0.08 + 0.8) * 2.5);
-      const totalD = Math.max(12, Math.min(26, 20 + und));
-      const deepD = Math.max(4, totalD - 11);
-      const midD = Math.max(3, totalD - 5) - deepD;
-      const shalD = totalD - deepD - midD;
-      fillRect(sheet, mx + x, my, step, deepD, deep);
-      fillRect(sheet, mx + x, my + deepD, step, midD, mid);
-      fillRect(sheet, mx + x, my + deepD + midD, step, shalD, shallow);
-      if ((Math.floor(x / step) % 3) !== 0) {
-        fillRect(sheet, mx + x, my + totalD - 1, step, 2, foam);
-      }
-    }
+    for (let y = 0; y < MAP_H; y += step) {
+      const cy = y + step / 2;
+      const undSide = Math.sin(cy * 0.024 + 0.5) * 7 + Math.cos(cy * 0.068) * 3;
+      for (let x = 0; x < MAP_W; x += step) {
+        const cx = x + step / 2;
+        if (cy > 34 && ((level.oceanSide === "right" && cx < MAP_W - 46) || (level.oceanSide === "left" && cx > 46))) continue;
 
-    if (level.oceanSide === "right") {
-      for (let y = 0; y < MAP_H; y += step) {
-        const und = Math.round(Math.sin(y * 0.024 + 0.5) * 8 + Math.cos(y * 0.068) * 3.5);
-        const totalW = Math.max(18, Math.min(36, 28 + und));
-        const sx = mx + MAP_W - totalW;
-        const shalW = 7;
-        const midW = 9;
-        const deepW = totalW - shalW - midW;
-        fillRect(sheet, sx, my + y, shalW, step, shallow);
-        fillRect(sheet, sx + shalW, my + y, midW, step, mid);
-        fillRect(sheet, sx + shalW + midW, my + y, deepW, step, deep);
-        if ((Math.floor(y / step) % 3) !== 0) fillRect(sheet, sx - 1, my + y, 2, step, foam);
-        if ((Math.floor(y / step) % 5) === 0) fillRect(sheet, sx + shalW + 1, my + y, 2, step, foam);
-      }
-    } else if (level.oceanSide === "left") {
-      const seaH = 10 * TILE + 6;
-      for (let y = 0; y < seaH; y += step) {
-        const taper = y > seaH - 24 ? Math.round(((seaH - y) / 24) * 8) - 8 : 0;
-        const und = Math.round(Math.sin(y * 0.026 + 1.1) * 7 + Math.cos(y * 0.07) * 3.5);
-        const totalW = Math.max(13, Math.min(34, 26 + und + taper));
-        const shalW = 7;
-        const midW = Math.min(9, Math.max(3, totalW - shalW - 3));
-        const deepW = Math.max(0, totalW - shalW - midW);
-        fillRect(sheet, mx, my + y, deepW, step, deep);
-        fillRect(sheet, mx + deepW, my + y, midW, step, mid);
-        fillRect(sheet, mx + deepW + midW, my + y, shalW, step, shallow);
-        if ((Math.floor(y / step) % 3) !== 0) fillRect(sheet, mx + totalW - 1, my + y, 2, step, foam);
-        if ((Math.floor(y / step) % 5) === 0 && deepW + midW > 5) fillRect(sheet, mx + deepW + midW - 2, my + y, 2, step, foam);
+        const topBound = 18 + Math.sin(cx * 0.03) * 4 + Math.sin(cx * 0.08 + 0.8) * 2;
+        const dTop = topBound - cy;
+
+        let dSide = -999;
+        if (level.oceanSide === "right") {
+          const rightBound = MAP_W - (26 + undSide);
+          dSide = cx - rightBound;
+        } else if (level.oceanSide === "left" && cy < seaH) {
+          const taper = cy > seaH - 24 ? ((seaH - cy) / 24) * 10 - 10 : 0;
+          const leftBound = 25 + undSide + taper;
+          dSide = leftBound - cx;
+        }
+
+        const depth = Math.max(dTop, dSide);
+        if (depth <= 0) continue;
+
+        if (depth <= 2.8) {
+          const phase = Math.floor((x + y) / step) % 3;
+          fillRect(sheet, mx + x, my + y, step, step, phase !== 0 ? foam : shallow);
+        } else if (depth <= 9.5) {
+          fillRect(sheet, mx + x, my + y, step, step, shallow);
+        } else {
+          fillRect(sheet, mx + x, my + y, step, step, deep);
+        }
       }
     }
   }
 
-  // 2. 路径层（春关保留图1/图2经典砖路与清爽春溪；夏关深棕木栈道）
-  const pathSet = new Set(level.pathTiles.map(([c, r]) => `${c},${r}`));
+  // 2. 路径层（春夏统一采用最开始的独立深墨边框像素砖路 + 碎石点 + 清爽春溪）
   const outerW = 28;
   const innerW = 24;
   const ho = 14;
   const hi = 12;
 
-  if (level.season === "spring") {
-    for (const [c, r] of level.pathTiles) {
-      const cx = mx + c * TILE + 16, cy = my + r * TILE + 16;
-      fillRect(sheet, cx - ho - 1, cy - ho - 1, outerW + 2, outerW + 2, INK);
-    }
-    for (const [c, r] of level.pathTiles) {
-      const cx = mx + c * TILE + 16, cy = my + r * TILE + 16;
-      fillRect(sheet, cx - ho, cy - ho, outerW, outerW, roadEdge);
-    }
-    for (const [c, r] of level.pathTiles) {
-      const cx = mx + c * TILE + 16, cy = my + r * TILE + 16;
-      if (level.grid[r][c] === "C") {
-        fillRect(sheet, cx - hi, cy - hi, innerW, innerW, creekFill);
-        fillRect(sheet, cx - 8, cy - 5, 7, 2, creekHi);
-        fillRect(sheet, cx - 1, cy + 4, 8, 2, creekHi);
-      } else {
-        fillRect(sheet, cx - hi, cy - hi, innerW, innerW, roadFill);
-        const seed = (c * 17 + r * 31) % 7;
-        fillRect(sheet, cx - 8 + seed * 2, cy - 4 + (seed % 3) * 3, 2, 2, roadEdge);
-      }
-    }
-  } else {
-    for (const [c, r] of level.pathTiles) {
-      const cx = mx + c * TILE + 16, cy = my + r * TILE + 16;
-      fillRect(sheet, cx - ho - 2, cy - ho - 2, outerW + 4, outerW + 4, INK);
-      if (pathSet.has(`${c + 1},${r}`)) fillRect(sheet, cx, cy - ho - 2, TILE, outerW + 4, INK);
-      if (pathSet.has(`${c},${r + 1}`)) fillRect(sheet, cx - ho - 2, cy, outerW + 4, TILE, INK);
-    }
-    for (const [c, r] of level.pathTiles) {
-      const cx = mx + c * TILE + 16, cy = my + r * TILE + 16;
-      fillRect(sheet, cx - ho, cy - ho, outerW, outerW, roadEdge);
-      if (pathSet.has(`${c + 1},${r}`)) fillRect(sheet, cx, cy - ho, TILE, outerW, roadEdge);
-      if (pathSet.has(`${c},${r + 1}`)) fillRect(sheet, cx - ho, cy, outerW, TILE, roadEdge);
-    }
-    for (const [c, r] of level.pathTiles) {
-      const cx = mx + c * TILE + 16, cy = my + r * TILE + 16;
+  for (const [c, r] of level.pathTiles) {
+    const cx = mx + c * TILE + 16, cy = my + r * TILE + 16;
+    fillRect(sheet, cx - ho - 1, cy - ho - 1, outerW + 2, outerW + 2, INK);
+  }
+  for (const [c, r] of level.pathTiles) {
+    const cx = mx + c * TILE + 16, cy = my + r * TILE + 16;
+    fillRect(sheet, cx - ho, cy - ho, outerW, outerW, roadEdge);
+  }
+  for (const [c, r] of level.pathTiles) {
+    const cx = mx + c * TILE + 16, cy = my + r * TILE + 16;
+    if (level.grid[r][c] === "C") {
+      fillRect(sheet, cx - hi, cy - hi, innerW, innerW, creekFill);
+      fillRect(sheet, cx - 8, cy - 5, 7, 2, creekHi);
+      fillRect(sheet, cx - 1, cy + 4, 8, 2, creekHi);
+    } else {
       fillRect(sheet, cx - hi, cy - hi, innerW, innerW, roadFill);
-      if (pathSet.has(`${c + 1},${r}`)) fillRect(sheet, cx, cy - hi, TILE, innerW, roadFill);
-      if (pathSet.has(`${c},${r + 1}`)) fillRect(sheet, cx - hi, cy, innerW, TILE, roadFill);
-      const isHoriz = pathSet.has(`${c - 1},${r}`) || pathSet.has(`${c + 1},${r}`);
-      if (isHoriz) {
-        for (let ox = -10; ox <= 10; ox += 7) {
-          fillRect(sheet, cx + ox, cy - hi, 1, innerW, roadDetail);
-          fillRect(sheet, cx + ox + 2, cy - hi + 2, 2, 2, INK);
-          fillRect(sheet, cx + ox + 2, cy + hi - 4, 2, 2, INK);
-        }
-      } else {
-        for (let oy = -10; oy <= 10; oy += 7) {
-          fillRect(sheet, cx - hi, cy + oy, innerW, 1, roadDetail);
-          fillRect(sheet, cx - hi + 2, cy + oy + 2, 2, 2, INK);
-          fillRect(sheet, cx + hi - 4, cy + oy + 2, 2, 2, INK);
-        }
-      }
+      const seed = (c * 17 + r * 31) % 7;
+      fillRect(sheet, cx - 8 + seed * 2, cy - 4 + (seed % 3) * 3, 2, 2, roadEdge);
     }
   }
 

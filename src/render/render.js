@@ -63,7 +63,7 @@ function drawPixelRect(ctx, x, y, w, h, fill, outline = null) {
 }
 
 /**
- * 夏季海滩：像素阶梯状自然起伏的整片像素大海（深蓝→中蓝→浅蓝 + 2 帧动态白浪花线）
+ * 夏季海滩：统一距离场像素阶梯海湾（顶边与侧边拐角无缝融合为纯净双色海 + 海岸白浪花线）
  */
 function drawSummerOcean(ctx, state, theme) {
   const side = state.level.oceanSide;
@@ -72,169 +72,82 @@ function drawSummerOcean(ctx, state, theme) {
   const H = ROWS * TILE;
   const waveFrame = Math.floor(state.time * 2.5) % 2;
   const step = 6;
+  const seaH = 10 * TILE + 6;
 
-  // 1. 顶边自然起伏海湾带（按 6px 阶梯起伏，绝不碰路径）
-  for (let x = 0; x < W; x += step) {
-    const und = Math.round(Math.sin(x * 0.016) * 8 + Math.sin(x * 0.045 + 0.8) * 4);
-    const totalD = Math.max(22, Math.min(48, 36 + und));
-    const deepD = Math.max(8, totalD - 20);
-    const midD = Math.max(6, totalD - 9) - deepD;
-    const shalD = totalD - deepD - midD;
+  for (let y = 0; y < H; y += step) {
+    const cy = y + step / 2;
+    const undSide = Math.sin(cy * 0.013 + 0.5) * 12 + Math.cos(cy * 0.036) * 5;
+    for (let x = 0; x < W; x += step) {
+      const cx = x + step / 2;
+      // 仅在顶边或侧边附近计算，节省像素循环
+      if (cy > 60 && ((side === "right" && cx < W - 84) || (side === "left" && cx > 84))) continue;
 
-    ctx.fillStyle = theme.oceanDeep;
-    ctx.fillRect(x, 0, step, deepD);
-    ctx.fillStyle = theme.oceanMid;
-    ctx.fillRect(x, deepD, step, midD);
-    ctx.fillStyle = theme.oceanShallow;
-    ctx.fillRect(x, deepD + midD, step, shalD);
+      const topBound = 32 + Math.sin(cx * 0.016) * 7 + Math.sin(cx * 0.042 + 0.8) * 3;
+      const dTop = topBound - cy;
 
-    if (((Math.floor(x / step) + waveFrame) % 3) !== 0) {
-      ctx.fillStyle = theme.oceanFoam;
-      ctx.fillRect(x, totalD - 2, step, 4);
-    }
-  }
-
-  // 2. 主侧自然起伏整片大海（右侧或左侧，海湾自然凹凸）
-  if (side === "right") {
-    for (let y = 0; y < H; y += step) {
-      const und = Math.round(Math.sin(y * 0.013 + 0.5) * 14 + Math.cos(y * 0.036) * 6);
-      const totalW = Math.max(34, Math.min(68, 52 + und));
-      const sx = W - totalW;
-      const shalW = 14;
-      const midW = 16;
-      const deepW = totalW - shalW - midW;
-
-      ctx.fillStyle = theme.oceanShallow;
-      ctx.fillRect(sx, y, shalW, step);
-      ctx.fillStyle = theme.oceanMid;
-      ctx.fillRect(sx + shalW, y, midW, step);
-      ctx.fillStyle = theme.oceanDeep;
-      ctx.fillRect(sx + shalW + midW, y, deepW, step);
-
-      if (((Math.floor(y / step) + waveFrame) % 3) !== 0) {
-        ctx.fillStyle = theme.oceanFoam;
-        ctx.fillRect(sx - 2, y, 4, step);
+      let dSide = -999;
+      if (side === "right") {
+        const rightBound = W - (48 + undSide);
+        dSide = cx - rightBound;
+      } else if (side === "left" && cy < seaH) {
+        const taper = cy > seaH - 42 ? ((seaH - cy) / 42) * 18 - 18 : 0;
+        const leftBound = 46 + undSide + taper;
+        dSide = leftBound - cx;
       }
-      if (((Math.floor(y / step) + waveFrame) % 5) === 0) {
-        ctx.fillStyle = theme.oceanFoam;
-        ctx.fillRect(sx + shalW + 2, y, 3, step);
-      }
-    }
-  } else if (side === "left") {
-    const seaH = 10 * TILE + 8; // 自然收口在左下路径上方
-    for (let y = 0; y < seaH; y += step) {
-      const taper = y > seaH - 42 ? Math.round(((seaH - y) / 42) * 14) - 14 : 0;
-      const und = Math.round(Math.sin(y * 0.014 + 1.1) * 13 + Math.cos(y * 0.038) * 6);
-      const totalW = Math.max(24, Math.min(64, 48 + und + taper));
-      const shalW = 14;
-      const midW = Math.min(16, Math.max(6, totalW - shalW - 6));
-      const deepW = Math.max(0, totalW - shalW - midW);
 
-      ctx.fillStyle = theme.oceanDeep;
-      ctx.fillRect(0, y, deepW, step);
-      ctx.fillStyle = theme.oceanMid;
-      ctx.fillRect(deepW, y, midW, step);
-      ctx.fillStyle = theme.oceanShallow;
-      ctx.fillRect(deepW + midW, y, shalW, step);
+      const depth = Math.max(dTop, dSide);
+      if (depth <= 0) continue;
 
-      if (((Math.floor(y / step) + waveFrame) % 3) !== 0) {
-        ctx.fillStyle = theme.oceanFoam;
-        ctx.fillRect(totalW - 2, y, 4, step);
+      if (depth <= 5) {
+        const phase = (Math.floor((x + y) / step) + waveFrame) % 3;
+        ctx.fillStyle = phase !== 0 ? theme.oceanFoam : theme.oceanShallow;
+      } else if (depth <= 18) {
+        ctx.fillStyle = theme.oceanShallow;
+      } else {
+        ctx.fillStyle = theme.oceanDeep;
       }
-      if (((Math.floor(y / step) + waveFrame) % 5) === 0 && deepW + midW > 10) {
-        ctx.fillStyle = theme.oceanFoam;
-        ctx.fillRect(deepW + midW - 4, y, 3, step);
-      }
+      ctx.fillRect(x, y, step, step);
     }
   }
 }
 
 /**
- * 绘制道路：
- * - 春关：完全保留 Brook 拍板的经典独立深墨边框暖土路砖 + 清爽蓝水白波纹春溪（图1/图2）
- * - 夏关：深棕木栈道（与暖金沙滩强对比）
+ * 绘制道路（春夏统一采用最开始的经典独立深墨边框像素砖路 + 碎石点 + 清爽蓝水白波纹春溪）
  */
 function drawPath(ctx, state, theme) {
   const { pathCache } = state;
   const pts = pathCache.pts;
-  const pathSet = new Set(pts.map((p) => `${p.c},${p.r}`));
   const outerW = Math.round(TILE * 0.9);
   const innerW = Math.round(TILE * 0.78);
   const halfOuter = Math.round(outerW / 2);
   const halfInner = Math.round(innerW / 2);
 
-  if (theme.id === "spring") {
-    // 春关保留经典清晰方块路砖与清爽蓝色溪流格
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i];
-      ctx.fillStyle = "#1A1624";
-      ctx.fillRect(Math.round(p.x - halfOuter - 2), Math.round(p.y - halfOuter - 2), outerW + 4, outerW + 4);
-    }
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i];
-      ctx.fillStyle = theme.roadEdge;
-      ctx.fillRect(Math.round(p.x - halfOuter), Math.round(p.y - halfOuter), outerW, outerW);
-    }
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i];
-      if (p.isCreek) {
-        ctx.fillStyle = theme.creekFill;
-        ctx.fillRect(Math.round(p.x - halfInner), Math.round(p.y - halfInner), innerW, innerW);
-        const waveOff = Math.floor(state.time * 8) % 10;
-        ctx.fillStyle = theme.creekHighlight;
-        ctx.fillRect(Math.round(p.x - 16 + waveOff), Math.round(p.y - 10), 12, 4);
-        ctx.fillRect(Math.round(p.x - 4 - waveOff / 2), Math.round(p.y + 8), 14, 4);
-      } else {
-        ctx.fillStyle = theme.roadFill;
-        ctx.fillRect(Math.round(p.x - halfInner), Math.round(p.y - halfInner), innerW, innerW);
-        const seed = (p.c * 17 + p.r * 31) % 7;
-        ctx.fillStyle = theme.roadEdge;
-        ctx.fillRect(Math.round(p.x - 14 + seed * 3), Math.round(p.y - 8 + (seed % 3) * 6), 4, 4);
-        ctx.fillRect(Math.round(p.x + 10 - seed * 2), Math.round(p.y + 10 - (seed % 2) * 5), 3, 3);
-      }
-    }
-  } else {
-    // 夏关深棕木栈道（连通外框 + 横竖木板拼缝与铁钉）
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
     ctx.fillStyle = "#1A1624";
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i];
-      ctx.fillRect(Math.round(p.x - halfOuter - 3), Math.round(p.y - halfOuter - 3), outerW + 6, outerW + 6);
-      if (pathSet.has(`${p.c + 1},${p.r}`)) ctx.fillRect(Math.round(p.x), Math.round(p.y - halfOuter - 3), TILE, outerW + 6);
-      if (pathSet.has(`${p.c},${p.r + 1}`)) ctx.fillRect(Math.round(p.x - halfOuter - 3), Math.round(p.y), outerW + 6, TILE);
-    }
+    ctx.fillRect(Math.round(p.x - halfOuter - 2), Math.round(p.y - halfOuter - 2), outerW + 4, outerW + 4);
+  }
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
     ctx.fillStyle = theme.roadEdge;
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i];
-      ctx.fillRect(Math.round(p.x - halfOuter), Math.round(p.y - halfOuter), outerW, outerW);
-      if (pathSet.has(`${p.c + 1},${p.r}`)) ctx.fillRect(Math.round(p.x), Math.round(p.y - halfOuter), TILE, outerW);
-      if (pathSet.has(`${p.c},${p.r + 1}`)) ctx.fillRect(Math.round(p.x - halfOuter), Math.round(p.y), outerW, TILE);
-    }
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i];
+    ctx.fillRect(Math.round(p.x - halfOuter), Math.round(p.y - halfOuter), outerW, outerW);
+  }
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    if (p.isCreek) {
+      ctx.fillStyle = theme.creekFill;
+      ctx.fillRect(Math.round(p.x - halfInner), Math.round(p.y - halfInner), innerW, innerW);
+      const waveOff = Math.floor(state.time * 8) % 10;
+      ctx.fillStyle = theme.creekHighlight;
+      ctx.fillRect(Math.round(p.x - 16 + waveOff), Math.round(p.y - 10), 12, 4);
+      ctx.fillRect(Math.round(p.x - 4 - waveOff / 2), Math.round(p.y + 8), 14, 4);
+    } else {
       ctx.fillStyle = theme.roadFill;
       ctx.fillRect(Math.round(p.x - halfInner), Math.round(p.y - halfInner), innerW, innerW);
-      if (pathSet.has(`${p.c + 1},${p.r}`)) ctx.fillRect(Math.round(p.x), Math.round(p.y - halfInner), TILE, innerW);
-      if (pathSet.has(`${p.c},${p.r + 1}`)) ctx.fillRect(Math.round(p.x - halfInner), Math.round(p.y), innerW, TILE);
-
-      const isHoriz = pathSet.has(`${p.c - 1},${p.r}`) || pathSet.has(`${p.c + 1},${p.r}`);
-      ctx.fillStyle = theme.roadDetail;
-      if (isHoriz) {
-        for (let ox = -18; ox <= 18; ox += 12) {
-          ctx.fillRect(Math.round(p.x + ox), Math.round(p.y - halfInner), 2, innerW);
-          ctx.fillStyle = "#1A1624";
-          ctx.fillRect(Math.round(p.x + ox + 4), Math.round(p.y - halfInner + 4), 3, 3);
-          ctx.fillRect(Math.round(p.x + ox + 4), Math.round(p.y + halfInner - 7), 3, 3);
-          ctx.fillStyle = theme.roadDetail;
-        }
-      } else {
-        for (let oy = -18; oy <= 18; oy += 12) {
-          ctx.fillRect(Math.round(p.x - halfInner), Math.round(p.y + oy), innerW, 2);
-          ctx.fillStyle = "#1A1624";
-          ctx.fillRect(Math.round(p.x - halfInner + 4), Math.round(p.y + oy + 4), 3, 3);
-          ctx.fillRect(Math.round(p.x + halfInner - 7), Math.round(p.y + oy + 4), 3, 3);
-          ctx.fillStyle = theme.roadDetail;
-        }
-      }
+      const seed = (p.c * 17 + p.r * 31) % 7;
+      ctx.fillStyle = theme.roadEdge;
+      ctx.fillRect(Math.round(p.x - 14 + seed * 3), Math.round(p.y - 8 + (seed % 3) * 6), 4, 4);
+      ctx.fillRect(Math.round(p.x + 10 - seed * 2), Math.round(p.y + 10 - (seed % 2) * 5), 3, 3);
     }
   }
 
