@@ -67,25 +67,25 @@ export const SEASON_THEMES = {
   spring: {
     id: "spring",
     name: "春 · 嫩芽草原",
-    grassA: "#6DB04A",
-    grassB: "#63A543",
+    grassA: "#6EB34B",
+    grassB: "#63A644",
     grassGrid: "#4D8A3F",
-    roadEdge: "#7A5230",
-    roadFill: "#ECD2A6", // 明亮暖石土径，与绿草和深墨描边强对比
-    roadDetail: "#BC925F",
-    creekFill: "#3B9AD9",
-    creekHighlight: "#E8FAFF",
+    roadEdge: "#AD814F", // 保留图1原版暖棕路沿
+    roadFill: "#D4AA72", // 保留图1原版暖黄土面
+    roadDetail: "#AD814F",
+    creekFill: "#4FA8D9", // 保留图2原版清爽蓝水
+    creekHighlight: "#D7FAFF",
     blockedColor: "#E07EA1",
     blockedAccent: "#FFC2D9",
   },
   summer: {
     id: "summer",
     name: "夏 · 沙滩椰林",
-    grassA: "#EED79B", // 柔和浅金沙地，与深棕木栈道强对比
-    grassB: "#E5CC8C",
-    grassGrid: "#C7AB6B",
+    grassA: "#E2C374", // 还原图3暖金沙滩色
+    grassB: "#D6B564",
+    grassGrid: "#B89348",
     roadEdge: "#3E2414",
-    roadFill: "#8F5A32", // 深棕木栈道，与浅黄沙滩一眼拉开明度
+    roadFill: "#8F5A32", // 深棕木栈道，与暖金沙滩保持强对比
     roadDetail: "#5C351B",
     creekFill: "#3B97C9",
     creekHighlight: "#E8FAFF",
