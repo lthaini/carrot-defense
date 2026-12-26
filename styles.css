@@ -922,6 +922,14 @@ body {
   line-height: 1;
 }
 
+.home-age-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 4px 0 6px;
+  flex-shrink: 0;
+}
+
 /* 微信小游戏首页底部合规区（健康游戏忠告 + 协议链接 + 版本备案） */
 .home-compliance {
   display: flex;
