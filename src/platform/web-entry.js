@@ -455,6 +455,83 @@ $("pauseBtn").addEventListener("click", () => {
 $("retryBtn").addEventListener("click", () => startLevel(game.state.levelId));
 $("restartBtn").addEventListener("click", () => startLevel(game.state.levelId));
 
+// ==================== 微信小游戏首页合规与规则弹窗 ====================
+const INFO_DOCS = {
+  rules: {
+    title: "游戏规则与玩法说明",
+    html: `
+      <h4>1. 核心目标</h4>
+      <p>在 10×16 竖屏棋盘的可建空地上建造并升级防御塔，拦截沿路径行进的怪物，守卫终点大萝卜（初始 20 点生命）。</p>
+      <h4>2. 四大基础克制塔（全免费、永不锁定）</h4>
+      <ul>
+        <li><strong>箭塔</strong>：攻速快、性价比高，可攻击地面与飞行单位。</li>
+        <li><strong>炮塔</strong>：范围溅射高伤害，专克重甲与密集怪潮（仅对地）。</li>
+        <li><strong>冰塔</strong>：减速控场，延缓高速怪与 Boss 推进（仅对地）。</li>
+        <li><strong>电塔</strong>：连锁闪电，对空主力，克制海鸥/乌鸦等飞行怪。</li>
+      </ul>
+      <h4>3. 漏怪与星级判定</h4>
+      <p>普通怪漏过扣 1 血，精英怪扣 3 血，每 10 关 Boss 扣 10 血；满血过关 3 星、剩 ≥15 血 2 星、过关即 1 星。</p>
+      <h4>4. 绿色免费承诺</h4>
+      <p>纯单机策略体验，仅凭基础 4 塔即可通关全部 40 关，无强制弹窗广告、无充值氪金项目，进度仅保存在本地设备。</p>
+    `,
+  },
+  age: {
+    title: "CADPA 适龄提示说明（8+）",
+    html: `
+      <h4>适用年龄：8 周岁及以上</h4>
+      <p>1. 本游戏为卡通像素风格策略塔防休闲游戏，画面明亮简洁，不涉及血腥、暴力、恐怖或不良诱导内容。</p>
+      <p>2. 游戏核心为防御塔布局与资源规划，有助于锻炼逻辑思维与空间规划能力，不包含陌生人社交、语音聊天及实时对抗功能。</p>
+      <p>3. 本游戏不设游戏内付费充值，所有基础玩法免费开放；请未成年人在家长监护下合理安排游戏时间，注意用眼健康。</p>
+    `,
+  },
+  terms: {
+    title: "用户服务协议",
+    html: `
+      <h4>1. 服务说明</h4>
+      <p>欢迎体验《像素塔防 · 四季守卫》。本产品为单机休闲策略小游戏，面向用户提供免费关卡挑战服务。</p>
+      <h4>2. 使用规范</h4>
+      <p>请合理安排娱乐时间，抵制不良与盗版游戏；请勿对游戏程序进行恶意反编译、篡改或用于未经授权的商业用途。</p>
+      <h4>3. 知识产权</h4>
+      <p>游戏内原创代码、关卡设计及自绘像素资源归开发者所有；引用的开源素材均遵循 CC0 1.0 公共领域协议。</p>
+    `,
+  },
+  privacy: {
+    title: "隐私保护指引",
+    html: `
+      <h4>1. 信息收集说明</h4>
+      <p>本游戏为纯单机运行，<strong>不收集、不上传</strong>您的手机号、通讯录、地理位置、相册等任何个人敏感信息。</p>
+      <h4>2. 本地数据存储</h4>
+      <p>游戏仅在您的本地设备存储空间中保存关卡星级、上次游玩进度以及「音效/音乐」开关偏好，卸载或清除缓存后即随设备清除。</p>
+      <h4>3. 第三方能力</h4>
+      <p>如后续在微信小游戏平台接入自愿观看的激励视频广告，将严格遵循微信平台隐私规范，并仅在您主动点击触发时调用。</p>
+    `,
+  },
+};
+
+function openInfoModal(docKey) {
+  const doc = INFO_DOCS[docKey];
+  if (!doc) return;
+  $("infoModalTitle").textContent = doc.title;
+  $("infoModalBody").innerHTML = doc.html;
+  $("infoModalBody").scrollTop = 0;
+  $("infoModal").hidden = false;
+}
+
+function closeInfoModal() {
+  $("infoModal").hidden = true;
+}
+
+$("homeRulesBtn").addEventListener("click", () => openInfoModal("rules"));
+$("homeAgeBtn").addEventListener("click", () => openInfoModal("age"));
+$("openAgeLink").addEventListener("click", () => openInfoModal("age"));
+$("openTermsLink").addEventListener("click", () => openInfoModal("terms"));
+$("openPrivacyLink").addEventListener("click", () => openInfoModal("privacy"));
+$("closeInfoModalBtn").addEventListener("click", closeInfoModal);
+$("okInfoModalBtn").addEventListener("click", closeInfoModal);
+$("infoModal").addEventListener("click", (e) => {
+  if (e.target === $("infoModal")) closeInfoModal();
+});
+
 window.addEventListener("keydown", (e) => {
   if (currentScreen !== "game") return;
   if (e.key === "Escape") {

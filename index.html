@@ -11,7 +11,14 @@
     <!-- ==================== 1. 游戏开始界面（主菜单） ==================== -->
     <section id="screenHome" class="px-screen px-home-screen">
       <div class="wx-home-safe">
-        <button id="homeSettingsBtn" type="button" class="px-btn px-btn-small">设置</button>
+        <div class="home-top-tools">
+          <button id="homeSettingsBtn" type="button" class="px-btn px-btn-small">设置</button>
+          <button id="homeRulesBtn" type="button" class="px-btn px-btn-small">规则</button>
+          <button id="homeAgeBtn" type="button" class="cadpa-badge" title="点击查看 CADPA 适龄提示说明">
+            <span class="cadpa-num">8+</span>
+            <span class="cadpa-txt">适龄</span>
+          </button>
+        </div>
         <div class="wx-capsule-guide" title="微信右上角胶囊安全区避让标尺">胶囊区</div>
       </div>
 
@@ -48,7 +55,20 @@
         <button id="homeLevelsBtn" type="button" class="px-btn px-btn-gold px-btn-lg">选择关卡</button>
       </div>
 
-      <div class="home-foot">纯单机休闲 · 4基础克制塔免费畅玩</div>
+      <div class="home-compliance">
+        <div class="home-advice">
+          抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。<br />
+          适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。
+        </div>
+        <div class="home-legal-links">
+          <button id="openAgeLink" type="button" class="px-link-btn">适龄提示(8+)</button>
+          <span class="legal-sep">|</span>
+          <button id="openTermsLink" type="button" class="px-link-btn">用户协议</button>
+          <span class="legal-sep">|</span>
+          <button id="openPrivacyLink" type="button" class="px-link-btn">隐私政策</button>
+        </div>
+        <div class="home-record">v1.0.0 · 纯单机免费塔防 · 著作权登记/备案号（上线前填写）</div>
+      </div>
     </section>
 
     <!-- ==================== 2. 独立全屏选关界面 ==================== -->
@@ -171,6 +191,18 @@
           </div>
           <button id="restartBtn" type="button" class="px-btn px-btn-danger">重开当前关</button>
         </div>
+      </div>
+    </div>
+
+    <!-- 全局信息/合规弹窗（游戏规则 / 适龄提示 / 用户协议 / 隐私政策共用） -->
+    <div id="infoModal" class="px-modal-backdrop" hidden>
+      <div class="px-modal px-info-modal">
+        <div class="px-modal-head">
+          <span id="infoModalTitle">游戏规则</span>
+          <button id="closeInfoModalBtn" type="button" class="px-close" aria-label="关闭">×</button>
+        </div>
+        <div id="infoModalBody" class="px-info-body"></div>
+        <button id="okInfoModalBtn" type="button" class="px-btn px-btn-primary">我知道了</button>
       </div>
     </div>
   </div>

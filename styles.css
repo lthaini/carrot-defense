@@ -883,3 +883,131 @@ body {
   font-size: 13px;
   font-weight: 800;
 }
+
+/* 首页顶部工具组与 CADPA 8+ 绿色适龄提示徽章 */
+.home-top-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cadpa-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  padding: 0 7px;
+  background: #2E9B4E;
+  border: 2px solid var(--ink);
+  box-shadow: inset 0 2px 0 #5FD67E, inset 0 -2px 0 #1B6832, 0 2px 0 var(--ink);
+  color: #FFFFFF;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.cadpa-badge:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 0 #1B6832;
+}
+
+.cadpa-num {
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.cadpa-txt {
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* 微信小游戏首页底部合规区（健康游戏忠告 + 协议链接 + 版本备案） */
+.home-compliance {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px 4px;
+  background: rgba(20, 16, 28, 0.72);
+  border-top: 2px solid var(--ink);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.home-advice {
+  font-size: 10px;
+  line-height: 1.45;
+  color: #D7CBB8;
+  letter-spacing: 0.2px;
+}
+
+.home-legal-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.px-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: var(--gold);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.legal-sep {
+  color: rgba(246, 234, 212, 0.35);
+  font-size: 10px;
+}
+
+.home-record {
+  font-size: 10px;
+  color: rgba(246, 234, 212, 0.58);
+}
+
+/* 合规/规则详情弹窗 */
+.px-info-modal {
+  max-height: 78dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.px-info-body {
+  overflow-y: auto;
+  max-height: 48dvh;
+  background: #201829;
+  border: 2px solid var(--ink);
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--cream);
+  text-align: left;
+}
+
+.px-info-body h4 {
+  margin: 8px 0 4px;
+  font-size: 13px;
+  color: var(--gold);
+}
+
+.px-info-body h4:first-child {
+  margin-top: 0;
+}
+
+.px-info-body p {
+  margin: 0 0 6px;
+}
+
+.px-info-body ul {
+  margin: 0 0 6px;
+  padding-left: 16px;
+}
