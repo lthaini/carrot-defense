@@ -1,0 +1,16 @@
+{
+  "format": "pixgen-recipe",
+  "version": 1,
+  "cels": [
+    { "frame":0,"layer":0,"hash":"a65746420167849c", "calls": [
+      { "steps": [
+        {"op":"shape","kind":"stroke","points":[[15,16],[14,30]],"ramp":"wood","widths":[3,3],"outline":"outline","id":"pole"},
+        {"op":"shape","kind":"ellipse","points":[[3,5],[28,21]],"ramp":"red","outline":"outline","id":"canopy"},
+        {"op":"shape","kind":"polygon","points":[[15,5],[21,6],[19,20],[12,20],[10,6]],"ramp":"white","outline":"outline","id":"stripe_c"},
+        {"op":"shape","kind":"polygon","points":[[4,11],[10,7],[9,18],[4,16]],"ramp":"red","outline":"outline","id":"stripe_l"},
+        {"op":"shape","kind":"polygon","points":[[27,11],[21,7],[22,18],[27,16]],"ramp":"red","outline":"outline","id":"stripe_r"},
+        {"op":"shape","kind":"ellipse","points":[[14,4],[17,7]],"ramp":"gold","outline":"outline","id":"top"}
+      ] }
+    ] }
+  ]
+}

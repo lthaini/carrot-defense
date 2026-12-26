@@ -1,0 +1,17 @@
+{
+  "format": "pixgen-recipe",
+  "version": 1,
+  "cels": [
+    { "frame":0,"layer":0,"hash":"acef7db09a9bbff8", "calls": [
+      { "steps": [
+        {"op":"shape","kind":"polygon","points":[[8,25],[23,25],[25,30],[6,30]],"ramp":"stone","outline":"outline","id":"base"},
+        {"op":"shape","kind":"polygon","points":[[13,17],[18,17],[19,26],[12,26]],"ramp":"stone","form":"tube","outline":"outline","id":"post"},
+        {"op":"shape","kind":"polygon","points":[[10,10],[21,10],[21,18],[10,18]],"ramp":"stone","outline":"outline","id":"box"},
+        {"op":"shape","kind":"polygon","points":[[13,12],[18,12],[18,16],[13,16]],"ramp":"gold","outline":"outline","id":"glow"},
+        {"op":"shape","kind":"polygon","points":[[15,4],[26,10],[5,10]],"ramp":"stone","outline":"outline","id":"roof"},
+        {"op":"shape","kind":"ellipse","points":[[14,2],[17,5]],"ramp":"stone","outline":"outline","id":"cap"},
+        {"op":"pixels","pixels":[[9,26,"moss"],[21,9,"moss"]],"id":"moss"}
+      ] }
+    ] }
+  ]
+}

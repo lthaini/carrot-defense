@@ -1,0 +1,18 @@
+{
+  "format": "pixgen-recipe",
+  "version": 1,
+  "cels": [
+    { "frame":0,"layer":0,"hash":"4f63922e4ea894a2", "calls": [
+      { "steps": [
+        {"op":"shape","kind":"polygon","points":[[1,3],[30,3],[30,7],[1,7]],"ramp":"wood","outline":"outline","id":"rail_top"},
+        {"op":"shape","kind":"polygon","points":[[1,24],[30,24],[30,28],[1,28]],"ramp":"wood","outline":"outline","id":"rail_bot"},
+        {"op":"shape","kind":"polygon","points":[[2,7],[7,7],[7,24],[2,24]],"ramp":"wood","outline":"outline","id":"plank1"},
+        {"op":"shape","kind":"polygon","points":[[8,7],[13,7],[13,24],[8,24]],"ramp":"wood","outline":"outline","id":"plank2"},
+        {"op":"shape","kind":"polygon","points":[[14,7],[19,7],[19,24],[14,24]],"ramp":"wood","outline":"outline","id":"plank3"},
+        {"op":"shape","kind":"polygon","points":[[20,7],[25,7],[25,24],[20,24]],"ramp":"wood","outline":"outline","id":"plank4"},
+        {"op":"shape","kind":"polygon","points":[[26,7],[30,7],[30,24],[26,24]],"ramp":"wood","outline":"outline","id":"plank5"},
+        {"op":"pixels","pixels":[[4,9,"outline"],[10,9,"outline"],[16,9,"outline"],[22,9,"outline"],[28,9,"outline"],[4,22,"outline"],[10,22,"outline"],[16,22,"outline"],[22,22,"outline"],[28,22,"outline"]],"id":"nails"}
+      ] }
+    ] }
+  ]
+}

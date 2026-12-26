@@ -1,0 +1,12 @@
+{
+  "format": "pixgen-recipe",
+  "version": 1,
+  "cels": [
+    { "frame":0,"layer":0,"hash":"12a6b5e3e1d38555", "calls": [
+      { "steps": [
+        {"op":"shape","kind":"polygon","points":[[16,4],[19,12],[27,13],[21,18],[23,26],[16,22],[9,26],[11,18],[5,13],[13,12]],"ramp":"coral","outline":"outline","id":"body"},
+        {"op":"pixels","pixels":[[16,14,"gold_light"],[16,9,"coral_light"],[22,14,"coral_light"],[10,14,"coral_light"],[19,21,"coral_light"],[13,21,"coral_light"]],"id":"dots"}
+      ] }
+    ] }
+  ]
+}

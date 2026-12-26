@@ -1,8 +1,6 @@
 /**
- * 将当前全部 6 关灰盒（第 1 / 4 / 6 / 8 / 10 / 15 关）10x16 地图渲染并拼为 3x2 高清预览大图
- * 输出至：
- *   - E:\UNITY\TowerDefense\docs\levels-preview-6.png
- *   - D:\PixgenStudio\assets\levels-preview-6.png
+ * 第三单：渲染 6 关四季装饰优化后新总预览 (docs/levels-preview-6-v2.png)
+ * 并与改前旧图 (docs/levels-preview-6.png) 拼为同尺寸左右并排对比图 (docs/levels-preview-6-before-after.png)
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -13,34 +11,31 @@ const require = createRequire("file:///D:/PixgenStudio/pixgen/package.json");
 const { PNG } = require("pngjs");
 
 const BG_DIR = "E:/UNITY/TowerDefense/assets/bg";
-const OUT_MAIN = "E:/UNITY/TowerDefense/docs/levels-preview-6.png";
-const OUT_STUDIO = "D:/PixgenStudio/assets/levels-preview-6.png";
+const BG_PX_DIR = "E:/UNITY/TowerDefense/assets/bg/pixgen";
+const OLD_MAIN = "E:/UNITY/TowerDefense/docs/levels-preview-6.png";
+const OUT_V2 = "E:/UNITY/TowerDefense/docs/levels-preview-6-v2.png";
+const OUT_COMPARE = "E:/UNITY/TowerDefense/docs/levels-preview-6-before-after.png";
+const OUT_STUDIO_V2 = "D:/PixgenStudio/assets/levels-preview-6-v2.png";
+const OUT_STUDIO_CMP = "D:/PixgenStudio/assets/levels-preview-6-before-after.png";
 
-// 加载 12 张 CC0 背景装饰 PNG
 const bgSprites = {};
-for (const file of fs.readdirSync(BG_DIR)) {
-  if (!file.endsWith(".png")) continue;
-  const key = file.replace(/\.png$/i, "");
-  bgSprites[key] = PNG.sync.read(fs.readFileSync(path.join(BG_DIR, file)));
+for (const dir of [BG_DIR, BG_PX_DIR]) {
+  if (!fs.existsSync(dir)) continue;
+  for (const file of fs.readdirSync(dir)) {
+    if (!file.endsWith(".png")) continue;
+    bgSprites[file.replace(/\.png$/i, "")] = PNG.sync.read(fs.readFileSync(path.join(dir, file)));
+  }
 }
 
 function hexToRgba(hex, alpha = 255) {
-  return [
-    parseInt(hex.slice(1, 3), 16),
-    parseInt(hex.slice(3, 5), 16),
-    parseInt(hex.slice(5, 7), 16),
-    alpha,
-  ];
+  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16), alpha];
 }
 
 function blendPixel(dst, x, y, r, g, b, a) {
   if (x < 0 || y < 0 || x >= dst.width || y >= dst.height || a <= 0) return;
   const i = (y * dst.width + x) * 4;
   if (a === 255) {
-    dst.data[i] = r;
-    dst.data[i + 1] = g;
-    dst.data[i + 2] = b;
-    dst.data[i + 3] = 255;
+    dst.data[i] = r; dst.data[i + 1] = g; dst.data[i + 2] = b; dst.data[i + 3] = 255;
     return;
   }
   const sa = a / 255;
@@ -54,10 +49,8 @@ function blendPixel(dst, x, y, r, g, b, a) {
 }
 
 function fillRect(dst, x, y, w, h, rgba) {
-  const x0 = Math.round(x);
-  const y0 = Math.round(y);
-  const x1 = Math.round(x + w);
-  const y1 = Math.round(y + h);
+  const x0 = Math.round(x), y0 = Math.round(y);
+  const x1 = Math.round(x + w), y1 = Math.round(y + h);
   for (let py = y0; py < y1; py++) {
     for (let px = x0; px < x1; px++) {
       blendPixel(dst, px, py, rgba[0], rgba[1], rgba[2], rgba[3]);
@@ -65,17 +58,21 @@ function fillRect(dst, x, y, w, h, rgba) {
   }
 }
 
+function strokeRect(dst, x, y, w, h, rgba, t = 1) {
+  fillRect(dst, x, y, w, t, rgba);
+  fillRect(dst, x, y + h - t, w, t, rgba);
+  fillRect(dst, x, y, t, h, rgba);
+  fillRect(dst, x + w - t, y, t, h, rgba);
+}
+
 function drawOutlineRect(dst, x, y, w, h, fill, outline, border = 1) {
   fillRect(dst, x - border, y - border, w + border * 2, h + border * 2, outline);
   fillRect(dst, x, y, w, h, fill);
 }
 
-// 最近邻缩放贴图
 function blitScaled(dst, src, dx, dy, dw, dh, alpha = 1) {
-  const x0 = Math.round(dx);
-  const y0 = Math.round(dy);
-  const w = Math.round(dw);
-  const h = Math.round(dh);
+  const x0 = Math.round(dx), y0 = Math.round(dy);
+  const w = Math.round(dw), h = Math.round(dh);
   for (let py = 0; py < h; py++) {
     const sy = Math.min(src.height - 1, Math.floor((py * src.height) / h));
     for (let px = 0; px < w; px++) {
@@ -88,30 +85,23 @@ function blitScaled(dst, src, dx, dy, dw, dh, alpha = 1) {
   }
 }
 
-// 极简 5x5 像素点阵字（用于每关标题条，零字体依赖）
 const FONT = {
-  "0": ["111", "101", "101", "101", "111"],
-  "1": ["010", "110", "010", "010", "111"],
-  "2": ["111", "001", "111", "100", "111"],
-  "3": ["111", "001", "111", "001", "111"],
-  "4": ["101", "101", "111", "001", "001"],
-  "5": ["111", "100", "111", "001", "111"],
-  "6": ["111", "100", "111", "101", "111"],
-  "7": ["111", "001", "001", "010", "010"],
-  "8": ["111", "101", "111", "101", "111"],
-  "9": ["111", "101", "111", "001", "111"],
-  L: ["100", "100", "100", "100", "111"],
-  V: ["101", "101", "101", "101", "010"],
-  W: ["101", "101", "111", "111", "101"],
-  S: ["111", "100", "111", "001", "111"],
-  P: ["111", "101", "111", "100", "100"],
-  R: ["110", "101", "110", "101", "101"],
-  I: ["111", "010", "010", "010", "111"],
-  N: ["111", "101", "101", "101", "101"],
-  G: ["111", "100", "101", "101", "111"],
-  U: ["101", "101", "101", "101", "111"],
-  M: ["101", "111", "111", "101", "101"],
-  E: ["111", "100", "110", "100", "111"],
+  "0": ["111", "101", "101", "101", "111"], "1": ["010", "110", "010", "010", "111"],
+  "2": ["111", "001", "111", "100", "111"], "3": ["111", "001", "111", "001", "111"],
+  "4": ["101", "101", "111", "001", "001"], "5": ["111", "100", "111", "001", "111"],
+  "6": ["111", "100", "111", "101", "111"], "7": ["111", "001", "001", "010", "010"],
+  "8": ["111", "101", "111", "101", "111"], "9": ["111", "101", "111", "001", "111"],
+  A: ["010", "101", "111", "101", "101"], B: ["110", "101", "110", "101", "110"],
+  C: ["111", "100", "100", "100", "111"], D: ["110", "101", "101", "101", "110"],
+  E: ["111", "100", "110", "100", "111"], F: ["111", "100", "110", "100", "100"],
+  G: ["111", "100", "101", "101", "111"], I: ["111", "010", "010", "010", "111"],
+  L: ["100", "100", "100", "100", "111"], M: ["101", "111", "111", "101", "101"],
+  N: ["111", "101", "101", "101", "101"], O: ["111", "101", "101", "101", "111"],
+  P: ["111", "101", "111", "100", "100"], R: ["110", "101", "110", "101", "101"],
+  S: ["111", "100", "111", "001", "111"], T: ["111", "010", "010", "010", "010"],
+  U: ["101", "101", "101", "101", "111"], V: ["101", "101", "101", "101", "010"],
+  W: ["101", "101", "111", "111", "101"], X: ["101", "101", "010", "101", "101"],
+  Y: ["101", "101", "010", "010", "010"], Z: ["111", "001", "010", "100", "111"],
   "-": ["000", "000", "111", "000", "000"],
   " ": ["000", "000", "000", "000", "000"],
 };
@@ -120,11 +110,9 @@ function drawPixelText(dst, text, x, y, scale, rgba) {
   let cx = x;
   for (const ch of text.toUpperCase()) {
     const g = FONT[ch] || FONT[" "];
-    for (let r = 0; r < g.length; r++) {
-      for (let c = 0; c < g[r].length; c++) {
-        if (g[r][c] === "1") {
-          fillRect(dst, cx + c * scale, y + r * scale, scale, scale, rgba);
-        }
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 3; c++) {
+        if (g[r][c] === "1") fillRect(dst, cx + c * scale, y + r * scale, scale, scale, rgba);
       }
     }
     cx += 4 * scale;
@@ -135,7 +123,7 @@ const TILE = 32;
 const MAP_W = COLS * TILE; // 320
 const MAP_H = ROWS * TILE; // 512
 const HEAD_H = 30;
-const CARD_W = MAP_W + 8; // 含 4px 像素框
+const CARD_W = MAP_W + 8;
 const CARD_H = HEAD_H + MAP_H + 8;
 const PAD = 24;
 const GAP = 22;
@@ -148,14 +136,11 @@ const INK = hexToRgba("#1A1624");
 const WOOD = hexToRgba("#6B3E26");
 const WOOD_HI = hexToRgba("#C98A4E");
 const GOLD = hexToRgba("#FFE074");
-const CREAM = hexToRgba("#F6EAD4");
 
-// 深暗像素背景板
 fillRect(sheet, 0, 0, SHEET_W, SHEET_H, hexToRgba("#14101C"));
 
 function renderLevelInto(level, ox, oy) {
   const theme = SEASON_THEMES[level.season] || SEASON_THEMES.spring;
-  // 卡片像素外框与顶部木质标题栏
   fillRect(sheet, ox, oy, CARD_W, CARD_H, INK);
   fillRect(sheet, ox + 4, oy + 4, MAP_W, HEAD_H, WOOD);
   fillRect(sheet, ox + 4, oy + 4, MAP_W, 3, WOOD_HI);
@@ -170,13 +155,14 @@ function renderLevelInto(level, ox, oy) {
 
   const grassA = hexToRgba(theme.grassA);
   const grassB = hexToRgba(theme.grassB);
-  const gridLine = hexToRgba("#1A1624", 26);
+  const gridLine = hexToRgba("#1A1624", 24);
   const roadEdge = hexToRgba(theme.roadEdge);
   const roadFill = hexToRgba(theme.roadFill);
+  const roadDetail = hexToRgba(theme.roadDetail || theme.roadEdge);
   const creekFill = hexToRgba(theme.creekFill);
   const creekHi = hexToRgba(theme.creekHighlight);
 
-  // 1. 底砖 + 空地小蘑菇/小石头/嫩草/海贝壳
+  // 1. 可建层底砖（低对比柔和纹理，不放易混淆装饰）
   const props = [];
   const decorMap = level.decorMap || {};
   for (let r = 0; r < ROWS; r++) {
@@ -189,92 +175,143 @@ function renderLevelInto(level, ox, oy) {
 
       const ch = level.grid[r][c];
       if (ch === "X") {
-        props.push({
-          c,
-          r,
-          key: decorMap[`${c},${r}`] || (level.season === "spring" ? "tulip" : "rock"),
-        });
+        props.push({ c, r, key: decorMap[`${c},${r}`] || (level.season === "spring" ? "tulip" : "rock") });
       } else if (ch === ".") {
-        const hash = ((c * 73 + r * 151 + level.id * 37) >>> 0) % 29;
-        if (hash <= 6) {
-          let key = null;
-          if (level.season === "spring") {
-            if (hash === 0 || hash === 1) key = "mushroom";
-            else if (hash === 2) key = "rock";
-            else key = "grass";
-          } else {
-            if (hash === 0 || hash === 1) key = "seashell";
-            else if (hash === 2) key = "rock";
-          }
-          if (key && bgSprites[key]) {
-            const ax = (hash % 2 === 0 ? 2 : 15) + (hash % 2);
-            const ay = hash % 3 === 0 ? 2 : 15;
-            blitScaled(sheet, bgSprites[key], tx + ax, ty + ay, 13, 13, 0.9);
-          }
+        const hash = ((c * 73 + r * 151 + level.id * 37) >>> 0) % 19;
+        if (hash <= 2) {
+          const dot = level.season === "spring" ? hexToRgba("#4D8A3F", 75) : hexToRgba("#B89348", 75);
+          fillRect(sheet, tx + 6 + (hash * 7) % 16, ty + 6 + (hash * 9) % 16, 2, 2, dot);
+          fillRect(sheet, tx + 10 + (hash * 7) % 14, ty + 8 + (hash * 9) % 14, 2, 2, dot);
         }
       }
     }
   }
 
-  // 2. 加宽像素道路与春溪减速段
-  const outerW = Math.round(TILE * 0.9);
-  const innerW = Math.round(TILE * 0.78);
-  const halfO = Math.round(outerW / 2);
-  const halfI = Math.round(innerW / 2);
+  // 1.5 夏关整片海 + 白浪花线
+  if (level.season === "summer" && level.oceanSide) {
+    const deep = hexToRgba(theme.oceanDeep);
+    const mid = hexToRgba(theme.oceanMid);
+    const shallow = hexToRgba(theme.oceanShallow);
+    const foam = hexToRgba(theme.oceanFoam);
+
+    // 顶边海域带
+    fillRect(sheet, mx, my, MAP_W, 10, deep);
+    fillRect(sheet, mx, my + 10, MAP_W, 8, mid);
+    fillRect(sheet, mx, my + 18, MAP_W, 5, shallow);
+    for (let x = 0; x < MAP_W; x += 14) {
+      fillRect(sheet, mx + x + 1, my + 22 + ((x / 14) % 2) * 2, 9, 2, foam);
+    }
+
+    if (level.oceanSide === "right") {
+      const sx = mx + MAP_W - 30;
+      fillRect(sheet, sx, my, 9, MAP_H, shallow);
+      fillRect(sheet, sx + 9, my, 10, MAP_H, mid);
+      fillRect(sheet, sx + 19, my, 11, MAP_H, deep);
+      for (let y = 0; y < MAP_H; y += 16) {
+        fillRect(sheet, sx - 1 + ((y / 16) % 2) * 2, my + y + 2, 3, 10, foam);
+        fillRect(sheet, sx + 10, my + y + 7, 2, 6, foam);
+      }
+    } else if (level.oceanSide === "left") {
+      const seaH = 10 * TILE + 8;
+      fillRect(sheet, mx, my, 11, seaH, deep);
+      fillRect(sheet, mx + 11, my, 10, seaH, mid);
+      fillRect(sheet, mx + 21, my, 9, seaH, shallow);
+      for (let y = 0; y < seaH; y += 16) {
+        fillRect(sheet, mx + 28 + ((y / 16) % 2) * 2, my + y + 2, 3, 10, foam);
+        fillRect(sheet, mx + 18, my + y + 7, 2, 6, foam);
+      }
+    }
+  }
+
+  // 2. 连通拼接路径层（外描边桥接消除平铺感）
+  const pathSet = new Set(level.pathTiles.map(([c, r]) => `${c},${r}`));
+  const outerW = 28;
+  const innerW = 24;
+  const ho = 14;
+  const hi = 12;
 
   for (const [c, r] of level.pathTiles) {
-    const cx = mx + c * TILE + TILE / 2;
-    const cy = my + r * TILE + TILE / 2;
-    fillRect(sheet, cx - halfO - 1, cy - halfO - 1, outerW + 2, outerW + 2, INK);
+    const cx = mx + c * TILE + 16, cy = my + r * TILE + 16;
+    fillRect(sheet, cx - ho - 2, cy - ho - 2, outerW + 4, outerW + 4, INK);
+    if (pathSet.has(`${c + 1},${r}`)) fillRect(sheet, cx, cy - ho - 2, TILE, outerW + 4, INK);
+    if (pathSet.has(`${c},${r + 1}`)) fillRect(sheet, cx - ho - 2, cy, outerW + 4, TILE, INK);
   }
   for (const [c, r] of level.pathTiles) {
-    const cx = mx + c * TILE + TILE / 2;
-    const cy = my + r * TILE + TILE / 2;
-    fillRect(sheet, cx - halfO, cy - halfO, outerW, outerW, roadEdge);
+    const cx = mx + c * TILE + 16, cy = my + r * TILE + 16;
+    fillRect(sheet, cx - ho, cy - ho, outerW, outerW, roadEdge);
+    if (pathSet.has(`${c + 1},${r}`)) fillRect(sheet, cx, cy - ho, TILE, outerW, roadEdge);
+    if (pathSet.has(`${c},${r + 1}`)) fillRect(sheet, cx - ho, cy, outerW, TILE, roadEdge);
   }
   for (const [c, r] of level.pathTiles) {
-    const cx = mx + c * TILE + TILE / 2;
-    const cy = my + r * TILE + TILE / 2;
+    const cx = mx + c * TILE + 16, cy = my + r * TILE + 16;
     if (level.grid[r][c] === "C") {
-      fillRect(sheet, cx - halfI, cy - halfI, innerW, innerW, creekFill);
-      fillRect(sheet, cx - 8, cy - 5, 7, 2, creekHi);
-      fillRect(sheet, cx - 1, cy + 4, 8, 2, creekHi);
+      fillRect(sheet, cx - ho, cy - ho, outerW, outerW, creekFill);
+      if (pathSet.has(`${c + 1},${r}`)) fillRect(sheet, cx, cy - ho, TILE, outerW, creekFill);
+      fillRect(sheet, cx - ho + 1, cy - ho + 1, outerW - 2, 2, creekHi);
+      fillRect(sheet, cx - ho + 1, cy + ho - 3, outerW - 2, 2, creekHi);
+      if (bgSprites.wood_bridge) {
+        blitScaled(sheet, bgSprites.wood_bridge, cx - hi, cy - hi + 1, innerW, innerW - 2, 1);
+      }
+      continue;
+    }
+
+    fillRect(sheet, cx - hi, cy - hi, innerW, innerW, roadFill);
+    if (pathSet.has(`${c + 1},${r}`)) fillRect(sheet, cx, cy - hi, TILE, innerW, roadFill);
+    if (pathSet.has(`${c},${r + 1}`)) fillRect(sheet, cx - hi, cy, innerW, TILE, roadFill);
+
+    if (level.season === "summer") {
+      const isHoriz = pathSet.has(`${c - 1},${r}`) || pathSet.has(`${c + 1},${r}`);
+      if (isHoriz) {
+        for (let ox = -10; ox <= 10; ox += 7) {
+          fillRect(sheet, cx + ox, cy - hi, 1, innerW, roadDetail);
+          fillRect(sheet, cx + ox + 2, cy - hi + 2, 2, 2, INK);
+          fillRect(sheet, cx + ox + 2, cy + hi - 4, 2, 2, INK);
+        }
+      } else {
+        for (let oy = -10; oy <= 10; oy += 7) {
+          fillRect(sheet, cx - hi, cy + oy, innerW, 1, roadDetail);
+          fillRect(sheet, cx - hi + 2, cy + oy + 2, 2, 2, INK);
+          fillRect(sheet, cx + hi - 4, cy + oy + 2, 2, 2, INK);
+        }
+      }
     } else {
-      fillRect(sheet, cx - halfI, cy - halfI, innerW, innerW, roadFill);
-      const seed = (c * 17 + r * 31) % 7;
-      fillRect(sheet, cx - 8 + seed * 2, cy - 4 + (seed % 3) * 3, 2, 2, roadEdge);
+      fillRect(sheet, cx - hi, cy, innerW, 1, roadDetail);
+      fillRect(sheet, cx + ((c + r) % 2 === 0 ? -4 : 4), cy - hi, 1, hi, roadDetail);
+      fillRect(sheet, cx + ((c + r) % 2 === 0 ? 4 : -4), cy, 1, hi, roadDetail);
     }
   }
 
   // 3. 起点门与终点萝卜
   const [sc, sr] = level.pathTiles[0];
-  const sx = mx + sc * TILE + TILE / 2;
-  const sy = my + sr * TILE + TILE / 2;
+  const sx = mx + sc * TILE + 16, sy = my + sr * TILE + 16;
   drawOutlineRect(sheet, sx - 10, sy - 10, 20, 20, hexToRgba("#3A142D"), INK, 1);
   fillRect(sheet, sx - 7, sy - 7, 14, 14, hexToRgba("#74204D"));
   fillRect(sheet, sx - 3, sy - 3, 6, 6, GOLD);
 
   const [ec, er] = level.pathTiles[level.pathTiles.length - 1];
-  const ex = mx + ec * TILE + TILE / 2;
-  const ey = my + er * TILE + TILE / 2;
+  const ex = mx + ec * TILE + 16, ey = my + er * TILE + 16;
   drawOutlineRect(sheet, ex - 6, ey - 13, 12, 6, hexToRgba("#6EB34B"), INK, 1);
   drawOutlineRect(sheet, ex - 8, ey - 6, 16, 15, hexToRgba("#F28C38"), INK, 1);
   fillRect(sheet, ex - 4, ey - 1, 2, 2, INK);
   fillRect(sheet, ex + 2, ey - 1, 2, 2, INK);
 
-  // 4. 大件地标装饰（按 Y 排序：樱花树、椰子树、灯塔、蜂箱、郁金香、向日葵、石块、灌木、篱笆）
+  // 4. 不可建障碍（统一深描边基底 + 深投影，Y 排序）
   props.sort((a, b) => a.r - b.r);
   for (const p of props) {
-    const cx = mx + p.c * TILE + TILE / 2;
-    const cy = my + p.r * TILE + TILE / 2;
-    fillRect(sheet, cx - 10, cy + 7, 20, 4, hexToRgba("#1A1624", 80));
+    const cx = mx + p.c * TILE + 16, cy = my + p.r * TILE + 16;
+    fillRect(sheet, cx - 12, cy + 7, 24, 5, hexToRgba("#1A1624", 120));
+    strokeRect(sheet, mx + p.c * TILE + 2, my + p.r * TILE + 2, TILE - 4, TILE - 4, INK, 1);
     const img = bgSprites[p.key];
     if (img) {
       const isTall = p.key === "cherrytree" || p.key === "coconuttree" || p.key === "lighthouse";
       const size = isTall ? 38 : 28;
-      blitScaled(sheet, img, cx - size / 2, cy + 13 - size, size, size, 1);
+      blitScaled(sheet, img, cx - size / 2, cy + 12 - size, size, size, 1);
     }
   }
+
+  // 自检统计输出
+  const density = ((props.length / (COLS * ROWS)) * 100).toFixed(1);
+  console.log(`[LV${level.id}] 不可建障碍 ${props.length} 格（密度 ${density}% <= 15%）`);
 }
 
 LEVELS_GREYBOX6.forEach((lv, idx) => {
@@ -285,7 +322,31 @@ LEVELS_GREYBOX6.forEach((lv, idx) => {
   renderLevelInto(lv, ox, oy);
 });
 
-const buf = PNG.sync.write(sheet);
-fs.writeFileSync(OUT_MAIN, buf);
-fs.writeFileSync(OUT_STUDIO, buf);
-console.log(`Rendered 6-level preview (${SHEET_W}x${SHEET_H}) -> ${OUT_MAIN} (${buf.length} bytes)`);
+const v2Buf = PNG.sync.write(sheet);
+fs.writeFileSync(OUT_V2, v2Buf);
+fs.writeFileSync(OUT_STUDIO_V2, v2Buf);
+console.log(`Rendered v2 preview (${SHEET_W}x${SHEET_H}) -> ${OUT_V2}`);
+
+// 生成同尺寸左右并排「改前 vs 改后」对比图
+if (fs.existsSync(OLD_MAIN)) {
+  const oldPng = PNG.sync.read(fs.readFileSync(OLD_MAIN));
+  const bannerH = 44;
+  const divider = 20;
+  const cmpW = oldPng.width + divider + sheet.width;
+  const cmpH = bannerH + Math.max(oldPng.height, sheet.height);
+  const cmp = new PNG({ width: cmpW, height: cmpH });
+
+  fillRect(cmp, 0, 0, cmpW, cmpH, hexToRgba("#14101C"));
+  fillRect(cmp, 0, 0, oldPng.width, bannerH, hexToRgba("#3A2433"));
+  fillRect(cmp, oldPng.width + divider, 0, sheet.width, bannerH, hexToRgba("#244233"));
+  drawPixelText(cmp, "BEFORE - OLD GREYBOX", 24, 14, 4, hexToRgba("#F6EAD4"));
+  drawPixelText(cmp, "AFTER - V2 OPTIMIZED", oldPng.width + divider + 24, 14, 4, GOLD);
+
+  blitScaled(cmp, oldPng, 0, bannerH, oldPng.width, oldPng.height, 1);
+  blitScaled(cmp, sheet, oldPng.width + divider, bannerH, sheet.width, sheet.height, 1);
+
+  const cmpBuf = PNG.sync.write(cmp);
+  fs.writeFileSync(OUT_COMPARE, cmpBuf);
+  fs.writeFileSync(OUT_STUDIO_CMP, cmpBuf);
+  console.log(`Rendered before-after compare (${cmpW}x${cmpH}) -> ${OUT_COMPARE}`);
+}

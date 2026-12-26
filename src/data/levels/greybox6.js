@@ -41,8 +41,17 @@ function buildLevelGeometry(waypoints, { creekTiles = [], blockedTiles = [] } = 
     else gridArr[r][c] = creekSet.has(`${c},${r}`) ? "C" : "P";
   }
 
+  // 严格执行三层分区红线：不可建装饰格严禁落入路径两侧 1 格（切比雪夫距离 <= 1）
+  const isNearPath = (c, r) => {
+    for (let i = 0; i < pathTiles.length; i++) {
+      const [pc, pr] = pathTiles[i];
+      if (Math.max(Math.abs(c - pc), Math.abs(r - pr)) <= 1) return true;
+    }
+    return false;
+  };
+
   for (const [c, r] of blockedTiles) {
-    if (gridArr[r] && gridArr[r][c] === ".") {
+    if (gridArr[r] && gridArr[r][c] === "." && !isNearPath(c, r)) {
       gridArr[r][c] = "X";
     }
   }
@@ -53,140 +62,151 @@ function buildLevelGeometry(waypoints, { creekTiles = [], blockedTiles = [] } = 
   };
 }
 
-// 春季与夏季主题配色（用于像素化棋盘底色）
+// 春季与夏季主题配色（强化路径与可建层明度对比）
 export const SEASON_THEMES = {
   spring: {
     id: "spring",
     name: "春 · 嫩芽草原",
-    grassA: "#6EB34B",
-    grassB: "#63A644",
+    grassA: "#6DB04A",
+    grassB: "#63A543",
     grassGrid: "#4D8A3F",
-    roadEdge: "#AD814F",
-    roadFill: "#D4AA72",
-    creekFill: "#4FA8D9",
-    creekHighlight: "#D7FAFF",
+    roadEdge: "#7A5230",
+    roadFill: "#ECD2A6", // 明亮暖石土径，与绿草和深墨描边强对比
+    roadDetail: "#BC925F",
+    creekFill: "#3B9AD9",
+    creekHighlight: "#E8FAFF",
     blockedColor: "#E07EA1",
     blockedAccent: "#FFC2D9",
   },
   summer: {
     id: "summer",
     name: "夏 · 沙滩椰林",
-    grassA: "#E2C374",
-    grassB: "#D6B564",
-    grassGrid: "#B89348",
-    roadEdge: "#9E703B",
-    roadFill: "#C79658",
+    grassA: "#EED79B", // 柔和浅金沙地，与深棕木栈道强对比
+    grassB: "#E5CC8C",
+    grassGrid: "#C7AB6B",
+    roadEdge: "#3E2414",
+    roadFill: "#8F5A32", // 深棕木栈道，与浅黄沙滩一眼拉开明度
+    roadDetail: "#5C351B",
     creekFill: "#3B97C9",
-    creekHighlight: "#D7FAFF",
+    creekHighlight: "#E8FAFF",
+    oceanDeep: "#144B78",
+    oceanMid: "#2176AD",
+    oceanShallow: "#4CB3DB",
+    oceanFoam: "#F4FCFF",
     blockedColor: "#5C687A",
     blockedAccent: "#9BA7B8",
   },
 };
 
+// 全部障碍格均严格距路径 > 1 格，每关 1 个标志性地标，密度 <= 15%
 const L1_GEO = buildLevelGeometry(
   [[2, 1], [2, 5], [7, 5], [7, 10], [4, 10], [4, 14]],
   {
-    blockedTiles: [[0, 1], [9, 2], [0, 7], [9, 8], [0, 13], [9, 13], [6, 1], [1, 14]],
+    blockedTiles: [[0, 1], [5, 0], [8, 1], [9, 2], [0, 8], [9, 8], [0, 13], [9, 13], [1, 14], [7, 14]],
   }
 );
 L1_GEO.decorMap = {
-  "0,1": "cherrytree",
-  "9,2": "cherrytree",
-  "6,1": "bush",
-  "0,7": "rock",
+  "9,2": "cherrytree",     // 地标：大樱花树
+  "0,1": "spring_lantern",
+  "5,0": "bush",
+  "8,1": "tulip",
+  "0,8": "rock",
   "9,8": "tulip",
   "0,13": "cherrytree",
   "9,13": "fence",
   "1,14": "bush",
+  "7,14": "spring_lantern",
 };
 
 const L4_GEO = buildLevelGeometry(
   [[1, 1], [1, 4], [8, 4], [8, 8], [2, 8], [2, 12], [5, 12], [5, 14]],
   {
-    creekTiles: [[4, 8], [5, 8], [6, 8]], // 春溪段减速 20%
-    blockedTiles: [[4, 1], [8, 1], [0, 6], [0, 10], [9, 12], [8, 14], [1, 14]],
+    creekTiles: [[4, 8], [5, 8], [6, 8]], // 春溪段减速 20%（中段加木桥）
+    blockedTiles: [[4, 0], [5, 1], [8, 1], [4, 6], [5, 6], [0, 10], [9, 12], [8, 14], [0, 15]],
   }
 );
 L4_GEO.decorMap = {
-  "4,1": "beehive",
+  "5,1": "beehive",        // 地标：蜂箱
+  "4,0": "sunflower",
   "8,1": "cherrytree",
-  "0,6": "sunflower",
+  "4,6": "spring_lantern",
+  "5,6": "tulip",
   "0,10": "rock",
   "9,12": "beehive",
   "8,14": "cherrytree",
-  "1,14": "sunflower",
+  "0,15": "bush",
 };
 
 const L6_GEO = buildLevelGeometry(
   [[1, 1], [8, 1], [8, 5], [1, 5], [1, 9], [8, 9], [8, 13], [4, 13], [4, 14]],
   {
-    // 花丛迷阵：若干不可建花丛占位格 + 边角树石
-    blockedTiles: [[4, 3], [5, 3], [4, 7], [5, 7], [2, 11], [6, 11], [0, 3], [9, 7], [0, 14], [9, 14]],
+    // 花丛迷阵：远离路径 >1 格的花丛与大樱花树
+    blockedTiles: [[4, 3], [5, 3], [4, 7], [5, 7], [4, 11], [5, 11], [0, 13], [1, 14], [9, 15]],
   }
 );
 L6_GEO.decorMap = {
-  "4,3": "tulip",
-  "5,3": "sunflower",
-  "4,7": "tulip",
-  "5,7": "bush",
-  "2,11": "tulip",
-  "6,11": "rock",
-  "0,3": "cherrytree",
-  "9,7": "cherrytree",
-  "0,14": "bush",
-  "9,14": "cherrytree",
+  "4,3": "cherrytree",     // 地标：中央樱花树
+  "5,3": "tulip",
+  "4,7": "sunflower",
+  "5,7": "tulip",
+  "4,11": "tulip",
+  "5,11": "spring_lantern",
+  "0,13": "bush",
+  "1,14": "rock",
+  "9,15": "cherrytree",
 };
 
 const L8_GEO = buildLevelGeometry(
   [[4, 1], [8, 1], [8, 6], [1, 6], [1, 11], [8, 11], [8, 14], [4, 14]],
   {
-    creekTiles: [[3, 6], [4, 6], [5, 6], [6, 6]], // 春溪段减速 20%
-    blockedTiles: [[4, 3], [5, 3], [4, 8], [5, 8], [0, 1], [0, 14], [9, 9], [1, 3]],
+    creekTiles: [[3, 6], [4, 6], [5, 6], [6, 6]], // 春溪段减速 20%（加木桥）
+    blockedTiles: [[0, 1], [1, 2], [4, 3], [5, 3], [4, 8], [5, 8], [0, 14], [1, 14]],
   }
 );
 L8_GEO.decorMap = {
-  "4,3": "cherrytree",
-  "5,3": "tulip",
-  "4,8": "cherrytree",
-  "5,8": "rock",
+  "4,3": "cherrytree",     // 地标：巨樱花树
   "0,1": "cherrytree",
+  "1,2": "fence",
+  "5,3": "spring_lantern",
+  "4,8": "tulip",
+  "5,8": "rock",
   "0,14": "bush",
-  "9,9": "sunflower",
-  "1,3": "fence",
+  "1,14": "sunflower",
 };
 
 const L10_GEO = buildLevelGeometry(
   [[1, 1], [8, 1], [8, 6], [2, 6], [2, 10], [8, 10], [8, 13], [4, 13], [4, 14]],
   {
-    blockedTiles: [[0, 6], [9, 6], [5, 3], [5, 8], [0, 14], [9, 14], [0, 2], [9, 11]],
+    blockedTiles: [[4, 3], [5, 3], [4, 4], [5, 8], [0, 13], [1, 14], [0, 15]],
   }
 );
+L10_GEO.oceanSide = "right"; // 右侧 + 顶边整片像素大海 + 浪花
 L10_GEO.decorMap = {
-  "0,6": "coconuttree",
-  "9,6": "coconuttree",
-  "5,3": "coconuttree",
+  "4,3": "coconuttree",    // 地标：椰林大椰树
+  "5,3": "beach_parasol",
+  "4,4": "starfish",
   "5,8": "rock",
-  "0,14": "coconuttree",
-  "9,14": "seashell",
-  "0,2": "rock",
-  "9,11": "coconuttree",
+  "0,13": "coconuttree",
+  "1,14": "beach_parasol",
+  "0,15": "seashell",
 };
 
 const L15_GEO = buildLevelGeometry(
   [[2, 1], [2, 6], [7, 6], [7, 2], [9, 2], [9, 11], [1, 11], [1, 14], [5, 14]],
   {
-    blockedTiles: [[4, 2], [5, 2], [4, 8], [5, 8], [8, 14], [0, 3], [0, 9], [8, 0]],
+    blockedTiles: [[4, 2], [5, 2], [4, 3], [4, 8], [5, 8], [5, 9], [8, 14], [9, 15]],
   }
 );
+L15_GEO.oceanSide = "left"; // 左侧 + 顶边整片像素大海 + 浪花
 L15_GEO.decorMap = {
-  "4,2": "lighthouse",
+  "4,2": "lighthouse",     // 地标：岬角灯塔
   "5,2": "rock",
+  "4,3": "beach_parasol",
   "4,8": "coconuttree",
-  "5,8": "rock",
+  "5,8": "starfish",
+  "5,9": "seashell",
   "8,14": "coconuttree",
-  "0,3": "coconuttree",
-  "0,9": "seashell",
-  "8,0": "lighthouse",
+  "9,15": "beach_parasol",
 };
 
 export const LEVELS_GREYBOX6 = [

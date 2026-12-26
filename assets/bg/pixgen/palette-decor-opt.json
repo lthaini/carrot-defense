@@ -1,0 +1,107 @@
+{
+  "name": "td-decor-opt",
+  "colors": [
+    {
+      "name": "outline",
+      "hex": "#1A1624"
+    },
+    {
+      "name": "shadow",
+      "hex": "#2A2438"
+    },
+    {
+      "name": "wood_dark",
+      "hex": "#6B3E26"
+    },
+    {
+      "name": "wood_mid",
+      "hex": "#A46438"
+    },
+    {
+      "name": "wood_light",
+      "hex": "#D69657"
+    },
+    {
+      "name": "stone_dark",
+      "hex": "#4B5263"
+    },
+    {
+      "name": "stone_mid",
+      "hex": "#7C8599"
+    },
+    {
+      "name": "stone_light",
+      "hex": "#B5BECE"
+    },
+    {
+      "name": "red_dark",
+      "hex": "#A82035"
+    },
+    {
+      "name": "red_light",
+      "hex": "#F24B59"
+    },
+    {
+      "name": "white",
+      "hex": "#FFFDF5"
+    },
+    {
+      "name": "cream",
+      "hex": "#E8DEC8"
+    },
+    {
+      "name": "coral_dark",
+      "hex": "#C94E38"
+    },
+    {
+      "name": "coral_mid",
+      "hex": "#F27D52"
+    },
+    {
+      "name": "coral_light",
+      "hex": "#FFC078"
+    },
+    {
+      "name": "gold_mid",
+      "hex": "#D99B2B"
+    },
+    {
+      "name": "gold_light",
+      "hex": "#FFE074"
+    },
+    {
+      "name": "moss",
+      "hex": "#6EB34B"
+    }
+  ],
+  "ramps": {
+    "wood": [
+      "wood_dark",
+      "wood_mid",
+      "wood_light"
+    ],
+    "stone": [
+      "stone_dark",
+      "stone_mid",
+      "stone_light"
+    ],
+    "red": [
+      "red_dark",
+      "red_light"
+    ],
+    "white": [
+      "cream",
+      "white"
+    ],
+    "coral": [
+      "coral_dark",
+      "coral_mid",
+      "coral_light"
+    ],
+    "gold": [
+      "gold_mid",
+      "gold_light",
+      "white"
+    ]
+  }
+}
